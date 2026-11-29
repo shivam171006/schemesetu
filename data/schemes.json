@@ -1,0 +1,48 @@
+[
+  {
+    "id": "pm-kisan",
+    "name": "PM-KISAN",
+    "category": "farmer",
+    "benefits": "Rs 6000 per year in 3 installments (verify)",
+    "rules": [
+      {"field": "occupation", "op": "==", "value": "farmer", "label": "Aap farmer hone chahiye"},
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Aap income tax payer nahi hone chahiye"}
+    ],
+    "documents": ["Aadhaar", "Land record", "Bank passbook"],
+    "apply_steps": ["Official portal kholo", "Farmer registration karo", "Documents upload karo"],
+    "source_url": "https://www.pmkisan.gov.in/",
+    "last_updated": "2026-11-29"
+  },
+  {
+    "id": "atal-pension-yojana",
+    "name": "Atal Pension Yojana",
+    "category": "pension",
+    "benefits": "Guaranteed monthly pension after age 60 (verify slab)",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "age", "op": "<=", "value": 40, "label": "Age 40 saal se zyada nahi"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Bank account details", "Mobile number"],
+    "apply_steps": ["Apne bank me jao", "APY form bharo", "Auto-debit set karo"],
+    "source_url": "https://www.myscheme.gov.in/",
+    "last_updated": "2026-11-29"
+  },
+  {
+    "id": "ladli-behna",
+    "name": "Ladli Behna Yojana (MP)",
+    "category": "women",
+    "benefits": "Monthly financial help for eligible women (verify amount)",
+    "rules": [
+      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Madhya Pradesh ki resident honi chahiye"},
+      {"field": "gender", "op": "==", "value": "female", "label": "Sirf mahilayein"},
+      {"field": "age", "op": ">=", "value": 21, "label": "Age kam se kam 21 (verify)"},
+      {"field": "age", "op": "<=", "value": 60, "label": "Age 60 se zyada nahi (verify)"},
+      {"field": "annual_income", "op": "<=", "value": 250000, "label": "Family income Rs 2.5 lakh tak (verify)"}
+    ],
+    "documents": ["Aadhaar", "Samagra ID", "Bank passbook"],
+    "apply_steps": ["Nearest camp ya ward office jao", "Form bharo", "Documents jama karo"],
+    "source_url": "https://www.myscheme.gov.in/",
+    "last_updated": "2026-11-29"
+  }
+]
