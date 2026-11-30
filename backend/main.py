@@ -27,6 +27,11 @@ class Profile(BaseModel):
     category: Optional[str] = None
     pays_income_tax: Optional[bool] = None
     has_bank_account: Optional[bool] = None
+    land_hectares: Optional[float] = None
+    is_unorganised_worker: Optional[bool] = None
+    is_epfo_esic_nps_member: Optional[bool] = None
+    is_bpl: Optional[bool] = None
+    has_disability: Optional[bool] = None
 
 
 def normalize(profile: Profile) -> dict:

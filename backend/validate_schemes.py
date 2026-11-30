@@ -7,6 +7,8 @@ DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "schemes.json"
 ALLOWED_FIELDS = {
     "age", "gender", "state", "education", "occupation",
     "annual_income", "category", "pays_income_tax", "has_bank_account",
+    "land_hectares", "is_unorganised_worker", "is_epfo_esic_nps_member",
+    "is_bpl", "has_disability",
 }
 ALLOWED_OPS = {"==", "!=", ">=", "<=", ">", "<", "in"}
 REQUIRED_KEYS = {
