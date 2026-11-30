@@ -12,3 +12,12 @@ export async function checkEligibility(profile) {
   }
   return response.json();
 }
+
+export async function getScheme(id) {
+  const response = await fetch(`${API_URL}/schemes/${encodeURIComponent(id)}`);
+
+  if (!response.ok) {
+    throw new Error(`Server error: ${response.status}`);
+  }
+  return response.json();
+}

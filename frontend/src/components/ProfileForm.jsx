@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLang } from "../LanguageContext";
 
 const STATES = [
   "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
@@ -7,6 +8,23 @@ const STATES = [
   "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
   "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
   "Delhi", "Jammu and Kashmir", "Ladakh", "Other UT",
+];
+
+const GENDERS = ["male", "female", "other"];
+const EDUCATIONS = ["below 10th", "10th", "12th", "graduate", "post graduate"];
+const OCCUPATIONS = [
+  "student", "farmer", "worker", "self-employed",
+  "employee", "homemaker", "unemployed", "retired",
+];
+const CATEGORIES = ["general", "obc", "sc", "st"];
+
+const YES_NO_KEYS = [
+  "has_bank_account",
+  "pays_income_tax",
+  "is_unorganised_worker",
+  "is_epfo_esic_nps_member",
+  "is_bpl",
+  "has_disability",
 ];
 
 const INITIAL = {
@@ -29,26 +47,9 @@ const INITIAL = {
 
 const INT_FIELDS = ["age", "annual_income"];
 const FLOAT_FIELDS = ["land_hectares"];
-const BOOL_FIELDS = [
-  "pays_income_tax",
-  "has_bank_account",
-  "is_unorganised_worker",
-  "is_epfo_esic_nps_member",
-  "is_bpl",
-  "has_disability",
-];
+const BOOL_FIELDS = YES_NO_KEYS;
 
-const STEPS = ["Basic jaankari", "Kaam aur income", "Kuch aur sawal"];
-const LAST_STEP = STEPS.length;
-
-const YES_NO_QUESTIONS = [
-  { key: "has_bank_account", label: "Kya aapka bank account hai?" },
-  { key: "pays_income_tax", label: "Kya aap income tax bharte ho?" },
-  { key: "is_unorganised_worker", label: "Kya aap unorganised sector me kaam karte ho? (mazdoori, rehdi, ghar ka kaam, etc.)" },
-  { key: "is_epfo_esic_nps_member", label: "Kya aap EPFO / ESIC / NPS member ho?" },
-  { key: "is_bpl", label: "Kya aapka parivar BPL (gareebi rekha ke neeche) hai?" },
-  { key: "has_disability", label: "Kya aapko koi disability hai?" },
-];
+const LAST_STEP = 3;
 
 const inputClass =
   "w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20";
@@ -63,11 +64,11 @@ function Field({ label, hint, children }) {
   );
 }
 
-function YesNoButtons({ label, value, onChange }) {
+function YesNoButtons({ label, value, onChange, t }) {
   const options = [
-    { v: "yes", text: "Haan" },
-    { v: "no", text: "Nahi" },
-    { v: "", text: "Pata nahi" },
+    { v: "yes", text: t("form.yes") },
+    { v: "no", text: t("form.no") },
+    { v: "", text: t("form.dontKnow") },
   ];
 
   return (
@@ -76,7 +77,7 @@ function YesNoButtons({ label, value, onChange }) {
       <div className="flex gap-2">
         {options.map((o) => (
           <button
-            key={o.text}
+            key={o.v}
             type="button"
             onClick={() => onChange(o.v)}
             className={`flex-1 rounded-xl border px-3 py-2 text-sm font-medium transition ${
@@ -93,10 +94,10 @@ function YesNoButtons({ label, value, onChange }) {
   );
 }
 
-function Stepper({ step }) {
+function Stepper({ step, labels }) {
   return (
     <div className="mb-8 flex items-center">
-      {STEPS.map((label, i) => {
+      {labels.map((label, i) => {
         const n = i + 1;
         const done = step > n;
         const active = step === n;
@@ -116,7 +117,7 @@ function Stepper({ step }) {
               </div>
               <span className="mt-1 hidden text-xs text-gray-600 sm:block">{label}</span>
             </div>
-            {i < STEPS.length - 1 && (
+            {i < labels.length - 1 && (
               <div className={`mx-2 h-1 flex-1 rounded ${done ? "bg-indgreen" : "bg-gray-200"}`} />
             )}
           </div>
@@ -127,6 +128,7 @@ function Stepper({ step }) {
 }
 
 export default function ProfileForm({ onSubmit, loading }) {
+  const { t } = useLang();
   const [form, setForm] = useState(INITIAL);
   const [step, setStep] = useState(1);
 
@@ -152,27 +154,28 @@ export default function ProfileForm({ onSubmit, loading }) {
     onSubmit(profile);
   };
 
+  const submitText =
+    step < LAST_STEP ? t("form.next") : loading ? t("form.loading") : t("form.submit");
+
   return (
     <form
       onSubmit={handleSubmit}
       className="rounded-3xl border border-orange-100 bg-white p-6 shadow-lg sm:p-8"
     >
       <div className="mb-6">
-        <h2 className="text-xl font-bold text-navy">Apni details bharo</h2>
-        <p className="text-sm text-gray-500">
-          Jo pata nahi use chhod do. Hum "aur jaankari chahiye" dikha denge.
-        </p>
+        <h2 className="text-xl font-bold text-navy">{t("form.title")}</h2>
+        <p className="text-sm text-gray-500">{t("form.hint")}</p>
       </div>
 
-      <Stepper step={step} />
+      <Stepper step={step} labels={t("form.steps")} />
 
       {step === 1 && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Naam">
+          <Field label={t("form.name")}>
             <input className={inputClass} value={form.name} onChange={set("name")} />
           </Field>
 
-          <Field label="Age (saal)">
+          <Field label={t("form.age")}>
             <input
               type="number"
               min="0"
@@ -183,18 +186,20 @@ export default function ProfileForm({ onSubmit, loading }) {
             />
           </Field>
 
-          <Field label="Gender">
+          <Field label={t("form.gender")}>
             <select className={inputClass} value={form.gender} onChange={set("gender")}>
-              <option value="">Chuno</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-              <option value="other">Other</option>
+              <option value="">{t("form.choose")}</option>
+              {GENDERS.map((g) => (
+                <option key={g} value={g}>
+                  {t(`options.gender.${g}`)}
+                </option>
+              ))}
             </select>
           </Field>
 
-          <Field label="State">
+          <Field label={t("form.state")}>
             <select className={inputClass} value={form.state} onChange={set("state")}>
-              <option value="">Chuno</option>
+              <option value="">{t("form.choose")}</option>
               {STATES.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -207,32 +212,29 @@ export default function ProfileForm({ onSubmit, loading }) {
 
       {step === 2 && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Occupation">
+          <Field label={t("form.occupation")}>
             <select className={inputClass} value={form.occupation} onChange={set("occupation")}>
-              <option value="">Chuno</option>
-              <option value="student">Student</option>
-              <option value="farmer">Farmer</option>
-              <option value="worker">Mazdoor / Worker</option>
-              <option value="self-employed">Self-employed / Vyapaari</option>
-              <option value="employee">Naukri (employee)</option>
-              <option value="homemaker">Homemaker</option>
-              <option value="unemployed">Berozgaar</option>
-              <option value="retired">Retired</option>
+              <option value="">{t("form.choose")}</option>
+              {OCCUPATIONS.map((o) => (
+                <option key={o} value={o}>
+                  {t(`options.occupation.${o}`)}
+                </option>
+              ))}
             </select>
           </Field>
 
-          <Field label="Education">
+          <Field label={t("form.education")}>
             <select className={inputClass} value={form.education} onChange={set("education")}>
-              <option value="">Chuno</option>
-              <option value="below 10th">10th se kam</option>
-              <option value="10th">10th</option>
-              <option value="12th">12th</option>
-              <option value="graduate">Graduate</option>
-              <option value="post graduate">Post graduate</option>
+              <option value="">{t("form.choose")}</option>
+              {EDUCATIONS.map((e) => (
+                <option key={e} value={e}>
+                  {t(`options.education.${e}`)}
+                </option>
+              ))}
             </select>
           </Field>
 
-          <Field label="Saalana income (Rs)" hint="Saal bhar ki total, rupees me">
+          <Field label={t("form.income")} hint={t("form.incomeHint")}>
             <input
               type="number"
               min="0"
@@ -242,17 +244,18 @@ export default function ProfileForm({ onSubmit, loading }) {
             />
           </Field>
 
-          <Field label="Category">
+          <Field label={t("form.category")}>
             <select className={inputClass} value={form.category} onChange={set("category")}>
-              <option value="">Chuno</option>
-              <option value="general">General</option>
-              <option value="obc">OBC</option>
-              <option value="sc">SC</option>
-              <option value="st">ST</option>
+              <option value="">{t("form.choose")}</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {t(`options.category.${c}`)}
+                </option>
+              ))}
             </select>
           </Field>
 
-          <Field label="Zameen (hectare me)" hint="Farmer ho to bharo. 1 hectare = lagbhag 2.5 acre">
+          <Field label={t("form.land")} hint={t("form.landHint")}>
             <input
               type="number"
               min="0"
@@ -267,12 +270,13 @@ export default function ProfileForm({ onSubmit, loading }) {
 
       {step === 3 && (
         <div className="space-y-5">
-          {YES_NO_QUESTIONS.map((q) => (
+          {YES_NO_KEYS.map((key) => (
             <YesNoButtons
-              key={q.key}
-              label={q.label}
-              value={form[q.key]}
-              onChange={setValue(q.key)}
+              key={key}
+              label={t(`questions.${key}`)}
+              value={form[key]}
+              onChange={setValue(key)}
+              t={t}
             />
           ))}
         </div>
@@ -285,7 +289,7 @@ export default function ProfileForm({ onSubmit, loading }) {
             onClick={() => setStep(step - 1)}
             className="rounded-xl border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            ← Peeche
+            {t("form.back")}
           </button>
         ) : (
           <span />
@@ -296,7 +300,7 @@ export default function ProfileForm({ onSubmit, loading }) {
           disabled={loading}
           className="rounded-xl bg-saffron px-6 py-2.5 text-sm font-semibold text-white shadow hover:bg-saffron-dark disabled:opacity-60"
         >
-          {step < LAST_STEP ? "Aage →" : loading ? "Check ho raha hai..." : "Schemes dhundo"}
+          {submitText}
         </button>
       </div>
     </form>
