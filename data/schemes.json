@@ -44,5 +44,82 @@
     "apply_steps": ["Nearest camp ya ward office jao", "Form bharo", "Documents jama karo"],
     "source_url": "https://www.myscheme.gov.in/",
     "last_updated": "2026-11-29"
+  },
+  {
+    "id": "pmjjby",
+    "name": "Pradhan Mantri Jeevan Jyoti Bima Yojana (PMJJBY)",
+    "category": "insurance",
+    "benefits": "Rs 2 lakh life cover (death for any reason), premium Rs 436 per year",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "age", "op": "<=", "value": 50, "label": "Age 50 saal se zyada nahi (join karne ke liye)"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Savings bank ya post office account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Savings bank account", "Auto-debit consent form"],
+    "apply_steps": [
+      "Apne bank ya post office me jao (ya net banking use karo)",
+      "PMJJBY enrolment form bharo",
+      "Auto-debit ke liye consent do"
+    ],
+    "source_url": "https://financialservices.gov.in/pmjjby",
+    "last_updated": "2026-11-30"
+  },
+  {
+    "id": "pmsby",
+    "name": "Pradhan Mantri Suraksha Bima Yojana (PMSBY)",
+    "category": "insurance",
+    "benefits": "Rs 2 lakh accidental death/total disability cover (Rs 1 lakh partial disability), premium Rs 20 per year",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "age", "op": "<=", "value": 70, "label": "Age 70 saal se zyada nahi"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Savings bank ya post office account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Savings bank account", "Auto-debit consent form"],
+    "apply_steps": [
+      "Apne bank ya post office me jao (ya net banking use karo)",
+      "PMSBY enrolment form bharo",
+      "Auto-debit ke liye consent do"
+    ],
+    "source_url": "https://jansuraksha.gov.in/",
+    "last_updated": "2026-11-30"
+  },
+  {
+    "id": "pm-sym",
+    "name": "Pradhan Mantri Shram Yogi Maandhan (PM-SYM)",
+    "category": "worker",
+    "benefits": "Rs 3000 per month pension after age 60; monthly contribution Rs 55 to Rs 200 (Govt gives equal share). Note: EPFO/NPS/ESIC member na hona rule abhi check nahi hota.",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "age", "op": "<=", "value": 40, "label": "Age 40 saal se zyada nahi"},
+      {"field": "annual_income", "op": "<=", "value": 180000, "label": "Monthly income Rs 15,000 ya kam (yearly Rs 1.8 lakh)"},
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Income tax payer nahi hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Savings bank account ya Jan Dhan account (IFSC ke saath)", "Mobile number"],
+    "apply_steps": [
+      "Nearest Common Service Centre (CSC) jao",
+      "Aadhaar aur bank passbook saath le jao",
+      "Registration karo aur pehli installment cash me do"
+    ],
+    "source_url": "https://labour.gov.in/pm-sym",
+    "last_updated": "2026-11-30"
+  },
+  {
+    "id": "pm-kmy",
+    "name": "Pradhan Mantri Kisan Maandhan Yojana (PM-KMY)",
+    "category": "farmer",
+    "benefits": "Rs 3000 per month pension after age 60; monthly contribution Rs 55 to Rs 200 (Govt gives equal share). Note: 2 hectare land limit abhi check nahi hoti.",
+    "rules": [
+      {"field": "occupation", "op": "==", "value": "farmer", "label": "Aap small/marginal farmer hone chahiye"},
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "age", "op": "<=", "value": 40, "label": "Age 40 saal se zyada nahi"}
+    ],
+    "documents": ["Aadhaar", "Land record", "Savings bank account ya PM-KISAN account"],
+    "apply_steps": [
+      "Nearest CSC ya official portal pe enrolment karo (verify)",
+      "Documents dikhao",
+      "Monthly contribution ke liye auto-debit set karo"
+    ],
+    "source_url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2022/jan/doc20221185101.pdf",
+    "last_updated": "2026-11-30"
   }
 ]
