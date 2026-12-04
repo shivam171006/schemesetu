@@ -1,10 +1,11 @@
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from eligibility import check_all, load_schemes
+from rag import answer_question, get_active_provider
 
 app = FastAPI(title="SchemeSetu API")
 
@@ -60,6 +61,41 @@ def get_scheme(scheme_id: str):
     raise HTTPException(status_code=404, detail="Scheme nahi mili")
 
 
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=2000)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=1000)
+    lang: Literal["hi", "en"] = "hi"
+    profile: Optional[Profile] = None
+    history: list[ChatTurn] = Field(default_factory=list)
+
+
 @app.post("/check-eligibility")
 def check_eligibility(profile: Profile):
     return check_all(normalize(profile))
+
+
+@app.get("/chat/status")
+def chat_status():
+    return {
+        "provider": get_active_provider(),
+        "total_schemes": len(load_schemes()),
+    }
+
+
+@app.post("/chat")
+def chat(request: ChatRequest):
+    message = request.message.strip()
+    if not message:
+        raise HTTPException(status_code=422, detail="Message cannot be empty")
+    normalized_profile = normalize(request.profile) if request.profile else None
+    history = [turn.model_dump() for turn in request.history]
+    return answer_question(
+        message=message,
+        lang=request.lang,
+        profile=normalized_profile,
+        history=history,
+    )

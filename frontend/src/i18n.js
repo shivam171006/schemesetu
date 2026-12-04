@@ -112,6 +112,27 @@ export const translations = {
       is_bpl: "BPL status",
       has_disability: "Disability",
     },
+    chat: {
+      title: "SchemeSetu AI Assistant",
+      subtitle: "Ask about benefits, eligibility, or documents",
+      openButton: "Ask AI",
+      closeButton: "Close",
+      placeholder: "Ask about any scheme...",
+      send: "Send",
+      thinking: "Searching schemes...",
+      welcome:
+        "Namaste! Ask me about PM-KISAN, Ladli Behna, Atal Pension, PMJJBY, PMSBY, PM-SYM, or any scheme.",
+      suggestions: [
+        "Schemes for farmers?",
+        "Documents for Ladli Behna?",
+        "Pension schemes for workers?",
+      ],
+      sources: "Referenced schemes:",
+      modeAi: "AI Mode",
+      modeRetrieval: "Verified Data Mode",
+      profileLinked: "Using your filled profile for eligibility",
+      error: "Could not get a response. Is the backend running?",
+    },
   },
 
   hi: {
@@ -226,6 +247,27 @@ export const translations = {
       is_epfo_esic_nps_member: "EPFO / ESIC / NPS सदस्यता",
       is_bpl: "BPL स्थिति",
       has_disability: "दिव्यांगता",
+    },
+    chat: {
+      title: "SchemeSetu AI सहायक",
+      subtitle: "लाभ, पात्रता या दस्तावेज़ के बारे में पूछें",
+      openButton: "AI से पूछें",
+      closeButton: "बंद करें",
+      placeholder: "किसी भी योजना के बारे में सवाल पूछें...",
+      send: "भेजें",
+      thinking: "योजनाएँ खोज रहा हूँ...",
+      welcome:
+        "नमस्ते! मुझसे पीएम-किसान, लाड़ली बहना, अटल पेंशन, PMJJBY, PMSBY या किसी भी योजना के बारे में पूछें।",
+      suggestions: [
+        "किसानों के लिए कौन सी योजना है?",
+        "लाड़ली बहना के लिए दस्तावेज़?",
+        "मज़दूरों के लिए पेंशन योजना?",
+      ],
+      sources: "संबंधित योजनाएँ:",
+      modeAi: "AI मोड",
+      modeRetrieval: "सत्यापित डेटा मोड",
+      profileLinked: "आपकी भरी हुई प्रोफ़ाइल के आधार पर पात्रता",
+      error: "जवाब नहीं मिल पाया। क्या बैकएंड चल रहा है?",
     },
   },
 };

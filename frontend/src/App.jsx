@@ -4,6 +4,7 @@ import { useLang } from "./LanguageContext";
 import ProfileForm from "./components/ProfileForm";
 import SchemeCard from "./components/SchemeCard";
 import SchemeDetail from "./components/SchemeDetail";
+import ChatWidget from "./components/ChatWidget";
 
 const STATS = [
   {
@@ -34,6 +35,7 @@ function getSelectedId(hash) {
 export default function App() {
   const { lang, setLang, t } = useLang();
   const [results, setResults] = useState(null);
+  const [lastProfile, setLastProfile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
@@ -71,6 +73,7 @@ export default function App() {
     setError("");
     try {
       const data = await checkEligibility(profile);
+      setLastProfile(profile);
       setResults(data);
       setFilter("all");
     } catch (err) {
@@ -177,6 +180,8 @@ export default function App() {
       <footer className="mx-auto max-w-3xl px-4 pb-10 text-center text-xs text-gray-500">
         {t("footer")}
       </footer>
+
+      <ChatWidget profile={lastProfile} onOpenScheme={openScheme} />
     </div>
   );
 }
