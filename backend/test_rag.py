@@ -27,7 +27,7 @@ def test_answer_question_retrieval_fallback_includes_deterministic_status(monkey
     monkeypatch.setenv("OLLAMA_MODEL", "")
 
     retriever = SchemeRetriever(use_embeddings=False)
-    profile = {"occupation": "farmer", "pays_income_tax": False}
+    profile = {"occupation": "farmer", "pays_income_tax": False, "has_bank_account": True}
 
     result = answer_question(
         message="PM-KISAN ke fayde aur documents batao",
@@ -85,31 +85,50 @@ def test_answer_question_falls_back_when_llm_fails(monkeypatch):
     assert "Atal Pension Yojana" in result["answer"]
 
 
-def test_chat_endpoints_via_fastapi_client(monkeypatch):
+def test_chat_endpoints_via_fastapi_client(tmp_path, monkeypatch):
+    from sqlalchemy.orm import sessionmaker
+    import database
+
+    db_file = tmp_path / "test_rag.db"
+    test_engine = database.build_engine(f"sqlite:///{db_file.as_posix()}")
+    TestSession = sessionmaker(bind=test_engine, autoflush=False, autocommit=False)
+    database.init_db(target_engine=test_engine, session_factory=TestSession)
+
+    def override_get_db():
+        db = TestSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    monkeypatch.setattr(main, "init_db", lambda: database.init_db(test_engine, TestSession))
     monkeypatch.setattr(rag, "load_dotenv", lambda *args, **kwargs: False)
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("GROQ_API_KEY", "")
     monkeypatch.setenv("OLLAMA_MODEL", "")
     monkeypatch.setattr(rag, "_retriever", SchemeRetriever(use_embeddings=False))
+    main.app.dependency_overrides[database.get_db] = override_get_db
 
-    client = TestClient(main.app)
+    with TestClient(main.app) as client:
+        status_resp = client.get("/chat/status")
+        assert status_resp.status_code == 200
+        assert status_resp.json()["total_schemes"] >= 7
 
-    status_resp = client.get("/chat/status")
-    assert status_resp.status_code == 200
-    assert status_resp.json()["total_schemes"] >= 7
+        chat_resp = client.post(
+            "/chat",
+            json={
+                "message": "Tell me about PMSBY accidental insurance",
+                "lang": "en",
+                "profile": {"age": 25, "has_bank_account": True},
+            },
+        )
+        assert chat_resp.status_code == 200
+        body = chat_resp.json()
+        assert body["sources"][0]["id"] == "pmsby"
+        assert body["sources"][0]["status"] == "eligible"
 
-    chat_resp = client.post(
-        "/chat",
-        json={
-            "message": "Tell me about PMSBY accidental insurance",
-            "lang": "en",
-            "profile": {"age": 25, "has_bank_account": True},
-        },
-    )
-    assert chat_resp.status_code == 200
-    body = chat_resp.json()
-    assert body["sources"][0]["id"] == "pmsby"
-    assert body["sources"][0]["status"] == "eligible"
+        empty_resp = client.post("/chat", json={"message": "   ", "lang": "en"})
+        assert empty_resp.status_code == 422
 
-    empty_resp = client.post("/chat", json={"message": "   ", "lang": "en"})
-    assert empty_resp.status_code == 422
+    main.app.dependency_overrides.clear()
+    test_engine.dispose()

@@ -40,18 +40,42 @@ CATEGORY_ALIASES = {
 
 SCHEME_ALIASES = {
     "pm-kisan": "pm kisan samman nidhi kisan yojana पीएम किसान सम्मान निधि",
+    "mp-cm-kisan-kalyan": "cm kisan kalyan madhya pradesh मुख्यमंत्री किसान कल्याण योजना",
     "atal-pension-yojana": "apy atal pension yojana अटल पेंशन योजना",
+    "ignoaps-pension": "ignoaps old age pension vridhavastha वृद्धावस्था पेंशन",
+    "igndps-disability": "igndps disability pension divyang दिव्यांग पेंशन",
     "ladli-behna": "ladli behna yojana mp madhya pradesh mahila लाड़ली बहना योजना मध्य प्रदेश",
-    "pmjjby": "pmjjby jeevan jyoti bima life insurance जीवन ज्योति बीमा",
-    "pmsby": "pmsby suraksha bima accidental insurance सुरक्षा बीमा दुर्घटना",
-    "pm-sym": "pm sym shram yogi maandhan labour pension श्रम योगी मानधन",
+    "mp-ladli-laxmi": "ladli laxmi yojana mp girl child लाड़ली लक्ष्मी योजना",
+    "pmjjby": "pmjjby jeevan jyoti bima life insurance 436 जीवन ज्योति बीमा",
+    "pmsby": "pmsby suraksha bima accidental insurance 20 durghatna सुरक्षा बीमा दुर्घटना",
+    "pm-sym": "pm sym shram yogi maandhan labour asangathit mazdooron pension श्रम योगी मानधन",
     "pm-kmy": "pm kmy kisan maandhan farmer pension किसान मानधन",
+    "pm-fasal-bima": "pmfby fasal bima crop insurance फसल बीमा",
+    "kisan-credit-card": "kcc kisan credit card loan किसान क्रेडिट कार्ड ऋण",
+    "pm-ujjwala": "pmuy ujjwala gas cylinder lpg उज्ज्वला योजना गैस",
+    "pm-matru-vandana": "pmmvy matru vandana pregnant mother मातृ वंदना गर्भवती",
+    "sukanya-samriddhi": "ssy sukanya samriddhi girl savings सुकन्या समृद्धि",
+    "mp-sambal": "sambal yojana mp worker labour संबल योजना मजदूर",
+    "e-shram": "eshram e-shram card unorganised worker ई-श्रम कार्ड",
+    "pm-vishwakarma": "vishwakarma artisan craftspeople toolkit विश्वकर्मा योजना",
+    "pm-mudra": "mudra loan business shishu kishore tarun मुद्रा लोन ऋण",
+    "pmkvy": "pmkvy kaushal vikas skill training कौशल विकास",
+    "mp-mmvy": "mmvy medhavi vidyarthi scholarship मेधावी विद्यार्थी छात्रवृत्ति",
+    "mp-gaon-ki-beti": "gaon ki beti rural girl scholarship गाँव की बेटी",
+    "mp-pratibha-kiran": "pratibha kiran urban bpl girl scholarship प्रतिभा किरण",
+    "mp-post-matric-sc": "mptaas post matric scholarship sc छात्रवृत्ति",
+    "ayushman-bharat-pmjay": "ayushman bharat pmjay health hospital card आयुष्मान भारत इलाज",
+    "ayushman-senior-70": "ayushman vaya vandana 70 senior citizen स्वास्थ्य बीमा बुजुर्ग",
+    "pmay-gramin": "pmayg awas yojana gramin gaon rural house आवास योजना ग्रामीण",
+    "pmay-urban": "pmayu awas yojana urban shahar shahri ews lig house आवास योजना शहरी",
+    "pm-surya-ghar": "surya ghar muft bijli solar rooftop subsidy सूर्य घर मुफ्त बिजली सोलर",
 }
 
 
 def _tokenize(text: str) -> set[str]:
-    """Extract lowercase alphanumeric/Devanagari tokens for lexical matching."""
-    return set(re.findall(r"[\w\u0900-\u097F]+", text.lower()))
+    """Extract lowercase alphanumeric/Devanagari tokens (preserving formatted numbers like 3,000)."""
+    cleaned = re.sub(r"(?<=\d),(?=\d)", "", text.lower())
+    return set(re.findall(r"[\w\u0900-\u097F]+", cleaned))
 
 
 def _schemes_fingerprint(schemes: list[dict]) -> str:
@@ -170,56 +194,76 @@ class SchemeRetriever:
             self._embedding_failed = True
             return False
 
-    def _lexical_rank(self, query: str, schemes: list[dict], top_k: int) -> list[dict]:
+    def _lexical_scored(self, query: str, schemes: list[dict]) -> list[tuple[int, dict]]:
         query_lower = query.lower()
         query_tokens = _tokenize(query)
         scored = []
 
         for scheme in schemes:
             doc = build_scheme_document(scheme)
-            doc_lower = doc.lower()
             doc_tokens = _tokenize(doc)
+            name_tokens = _tokenize(scheme["name"])
+            sid_low = scheme["id"].lower()
+            sid_space = sid_low.replace("-", " ")
+            alias_tokens = _tokenize(SCHEME_ALIASES.get(sid_low, ""))
 
             overlap = len(query_tokens & doc_tokens)
-            phrase_bonus = 3 if scheme["id"].replace("-", " ") in query_lower else 0
+            name_overlap = len(query_tokens & name_tokens) * 2
+            alias_overlap = len(query_tokens & alias_tokens) * 2
+            phrase_bonus = 8 if (sid_low in query_lower or sid_space in query_lower) else 0
             if scheme["name"].lower() in query_lower:
-                phrase_bonus += 5
-            score = overlap + phrase_bonus
+                phrase_bonus += 10
+            score = overlap + name_overlap + alias_overlap + phrase_bonus
             scored.append((score, scheme))
 
         scored.sort(key=lambda item: item[0], reverse=True)
+        return scored
+
+    def _lexical_rank(self, query: str, schemes: list[dict], top_k: int) -> list[dict]:
+        scored = self._lexical_scored(query, schemes)
         positive = [s for score, s in scored if score > 0][:top_k]
         return positive if positive else [s for _, s in scored[:top_k]]
 
     def retrieve(self, query: str, top_k: int = 3) -> list[dict]:
-        """Return the most relevant schemes for a user query."""
+        """Return the most relevant schemes using Hybrid RRF (ChromaDB + Lexical)."""
         schemes = load_schemes()
         if not schemes:
             return []
 
         top_k = max(1, min(top_k, len(schemes)))
         scheme_by_id = {s["id"]: s for s in schemes}
+        lexical_scored = self._lexical_scored(query, schemes)
+        lexical_positive = [s for score, s in lexical_scored if score > 0]
 
         if self._ensure_chroma_index(schemes):
             try:
                 query_emb = self._embedder.encode([query], normalize_embeddings=True).tolist()
-                res = self._collection.query(query_embeddings=query_emb, n_results=top_k)
+                n_candidates = min(len(schemes), max(top_k * 4, 10))
+                res = self._collection.query(query_embeddings=query_emb, n_results=n_candidates)
                 hit_ids = res.get("ids", [[]])[0]
-                hits = [scheme_by_id[sid] for sid in hit_ids if sid in scheme_by_id]
-                # Blend in any exact lexical/ID match if semantic top-k missed it
-                lexical_top = self._lexical_rank(query, schemes, top_k=1)
-                if lexical_top and lexical_top[0]["id"] not in {h["id"] for h in hits}:
-                    # Only prepend if query explicitly mentions the scheme name or id
-                    q_low = query.lower()
-                    top_lex = lexical_top[0]
-                    if top_lex["id"] in q_low or top_lex["id"].replace("-", " ") in q_low:
-                        hits = [top_lex] + hits[: top_k - 1]
+
+                rrf_scores: dict[str, float] = {}
+                for rank, sid in enumerate(hit_ids, start=1):
+                    if sid in scheme_by_id:
+                        rrf_scores[sid] = rrf_scores.get(sid, 0.0) + 1.0 / (10 + rank)
+
+                for rank, scheme in enumerate(lexical_positive[:n_candidates], start=1):
+                    sid = scheme["id"]
+                    rrf_scores[sid] = rrf_scores.get(sid, 0.0) + 1.4 / (10 + rank)
+
+                q_low = query.lower()
+                for sid in list(rrf_scores.keys()):
+                    if sid in q_low or sid.replace("-", " ") in q_low:
+                        rrf_scores[sid] += 0.5
+
+                ranked_ids = sorted(rrf_scores, key=lambda sid: rrf_scores[sid], reverse=True)
+                hits = [scheme_by_id[sid] for sid in ranked_ids[:top_k]]
                 if hits:
                     return hits
             except Exception:
                 pass
 
-        return self._lexical_rank(query, schemes, top_k=top_k)
+        return lexical_positive[:top_k] if lexical_positive else [s for _, s in lexical_scored[:top_k]]
 
 
 _retriever = SchemeRetriever()

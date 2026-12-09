@@ -17,6 +17,48 @@ REQUIRED_KEYS = {
 }
 
 
+def validate_scheme(scheme: dict, seen_ids: set[str] | None = None) -> list[str]:
+    """Validate a single scheme dictionary and return human-readable error strings."""
+    errors = []
+    name = scheme.get("name") or scheme.get("id") or "<unnamed>"
+
+    missing = REQUIRED_KEYS - set(scheme.keys())
+    if missing:
+        errors.append(f"{name}: missing keys {sorted(missing)}")
+        return errors
+
+    sid = str(scheme.get("id", "")).strip()
+    if not sid:
+        errors.append(f"{name}: id khali nahi ho sakta")
+    elif seen_ids is not None:
+        if sid in seen_ids:
+            errors.append(f"{name}: duplicate id '{sid}'")
+        seen_ids.add(sid)
+
+    if not str(scheme.get("source_url", "")).startswith("https://"):
+        errors.append(f"{name}: source_url https:// se shuru hona chahiye")
+
+    if not scheme.get("rules"):
+        errors.append(f"{name}: rules khali hain")
+
+    for rule in scheme.get("rules", []):
+        if rule.get("field") not in ALLOWED_FIELDS:
+            errors.append(f"{name}: unknown field '{rule.get('field')}'")
+        if rule.get("op") not in ALLOWED_OPS:
+            errors.append(f"{name}: unknown op '{rule.get('op')}'")
+        if "value" not in rule or "label" not in rule:
+            errors.append(f"{name}: rule me value ya label nahi hai")
+        value = rule.get("value")
+        if isinstance(value, str) and value != value.lower():
+            errors.append(f"{name}: value lowercase me likho -> '{value}'")
+        elif isinstance(value, list):
+            for item in value:
+                if isinstance(item, str) and item != item.lower():
+                    errors.append(f"{name}: list value lowercase me likho -> '{item}'")
+
+    return errors
+
+
 def main():
     try:
         with open(DATA_FILE, encoding="utf-8") as f:
@@ -26,36 +68,13 @@ def main():
         sys.exit(1)
 
     errors = []
-    seen_ids = set()
+    seen_ids: set[str] = set()
 
     for i, s in enumerate(schemes, start=1):
-        name = s.get("name", f"#{i}")
-
-        missing = REQUIRED_KEYS - set(s.keys())
-        if missing:
-            errors.append(f"{name}: missing keys {sorted(missing)}")
+        if not isinstance(s, dict):
+            errors.append(f"#{i}: scheme object dictionary hona chahiye")
             continue
-
-        if s["id"] in seen_ids:
-            errors.append(f"{name}: duplicate id '{s['id']}'")
-        seen_ids.add(s["id"])
-
-        if not s["source_url"].startswith("https://"):
-            errors.append(f"{name}: source_url https:// se shuru hona chahiye")
-
-        if not s["rules"]:
-            errors.append(f"{name}: rules khali hain")
-
-        for rule in s["rules"]:
-            if rule.get("field") not in ALLOWED_FIELDS:
-                errors.append(f"{name}: unknown field '{rule.get('field')}'")
-            if rule.get("op") not in ALLOWED_OPS:
-                errors.append(f"{name}: unknown op '{rule.get('op')}'")
-            if "value" not in rule or "label" not in rule:
-                errors.append(f"{name}: rule me value ya label nahi hai")
-            value = rule.get("value")
-            if isinstance(value, str) and value != value.lower():
-                errors.append(f"{name}: value lowercase me likho -> '{value}'")
+        errors.extend(validate_scheme(s, seen_ids=seen_ids))
 
     if errors:
         print(f"{len(errors)} problem mili:")

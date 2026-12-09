@@ -1,55 +1,107 @@
 [
   {
     "id": "pm-kisan",
-    "name": "PM-KISAN",
+    "name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
     "category": "farmer",
-    "benefits": "Rs 6000 per year in 3 installments (verify)",
+    "benefits": "Rs 6,000 per year in 3 equal installments of Rs 2,000 directly to bank account (DBT)",
     "rules": [
       {"field": "occupation", "op": "==", "value": "farmer", "label": "Aap farmer hone chahiye"},
-      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Aap income tax payer nahi hone chahiye"}
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Aap income tax payer nahi hone chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Aadhaar-linked bank account hona chahiye"}
     ],
-    "documents": ["Aadhaar", "Land record", "Bank passbook"],
-    "apply_steps": ["Official portal kholo", "Farmer registration karo", "Documents upload karo"],
-    "source_url": "https://www.pmkisan.gov.in/",
-    "last_updated": "2026-11-29"
+    "documents": ["Aadhaar", "Land record (Khatauni/B1)", "Bank passbook"],
+    "apply_steps": [
+      "Official portal pmkisan.gov.in kholo ya CSC center jao",
+      "New Farmer Registration par click karke Aadhaar aur state dalo",
+      "Land details aur bank passbook upload karke e-KYC complete karo"
+    ],
+    "source_url": "https://pmkisan.gov.in/",
+    "last_updated": "2026-12-08"
   },
   {
-    "id": "atal-pension-yojana",
-    "name": "Atal Pension Yojana",
-    "category": "pension",
-    "benefits": "Guaranteed monthly pension after age 60 (verify slab)",
+    "id": "mp-cm-kisan-kalyan",
+    "name": "Mukhyamantri Kisan Kalyan Yojana (MP)",
+    "category": "farmer",
+    "benefits": "Rs 6,000 per year additional financial support from MP Govt (total Rs 12,000/year with PM-KISAN)",
     "rules": [
+      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Madhya Pradesh ke permanent resident hone chahiye"},
+      {"field": "occupation", "op": "==", "value": "farmer", "label": "Aap farmer hone chahiye"},
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Aap income tax payer nahi hone chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "DBT-enabled bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "PM-KISAN registration ID", "Land record", "Samagra ID", "Bank passbook"],
+    "apply_steps": [
+      "Pehle PM-KISAN me registration aur e-KYC complete karo",
+      "MP SAARA portal ya patwari ke through land verification karao",
+      "SAARA portal par beneficiary status check karo"
+    ],
+    "source_url": "https://www.saara.mp.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "pm-kmy",
+    "name": "Pradhan Mantri Kisan Maandhan Yojana (PM-KMY)",
+    "category": "farmer",
+    "benefits": "Rs 3,000 per month assured pension after age 60; monthly contribution Rs 55 to Rs 200 (Govt gives equal share)",
+    "rules": [
+      {"field": "occupation", "op": "==", "value": "farmer", "label": "Aap small/marginal farmer hone chahiye"},
       {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
       {"field": "age", "op": "<=", "value": 40, "label": "Age 40 saal se zyada nahi"},
-      {"field": "has_bank_account", "op": "==", "value": true, "label": "Bank account hona chahiye"}
+      {"field": "land_hectares", "op": "<=", "value": 2, "label": "Cultivable land 2 hectare ya usse kam honi chahiye"},
+      {"field": "is_epfo_esic_nps_member", "op": "==", "value": false, "label": "EPFO/ESIC/NPS ke member nahi hone chahiye"}
     ],
-    "documents": ["Aadhaar", "Bank account details", "Mobile number"],
-    "apply_steps": ["Apne bank me jao", "APY form bharo", "Auto-debit set karo"],
-    "source_url": "https://www.myscheme.gov.in/",
-    "last_updated": "2026-11-29"
+    "documents": ["Aadhaar", "Land record", "Savings bank account ya PM-KISAN account"],
+    "apply_steps": [
+      "Nearest CSC center ya maandhan.in par jao",
+      "Aadhaar, land details aur bank passbook dikhao",
+      "Monthly contribution ke liye auto-debit mandate set karo"
+    ],
+    "source_url": "https://maandhan.in/",
+    "last_updated": "2026-12-08"
   },
   {
-    "id": "ladli-behna",
-    "name": "Ladli Behna Yojana (MP)",
-    "category": "women",
-    "benefits": "Monthly financial help for eligible women (verify amount)",
+    "id": "pm-fasal-bima",
+    "name": "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+    "category": "farmer",
+    "benefits": "Comprehensive crop insurance against natural calamities, pests, and post-harvest losses at low farmer premium (2% Kharif, 1.5% Rabi)",
     "rules": [
-      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Madhya Pradesh ki resident honi chahiye"},
-      {"field": "gender", "op": "==", "value": "female", "label": "Sirf mahilayein"},
-      {"field": "age", "op": ">=", "value": 21, "label": "Age kam se kam 21 (verify)"},
-      {"field": "age", "op": "<=", "value": 60, "label": "Age 60 se zyada nahi (verify)"},
-      {"field": "annual_income", "op": "<=", "value": 250000, "label": "Family income Rs 2.5 lakh tak (verify)"}
+      {"field": "occupation", "op": "==", "value": "farmer", "label": "Aap farmer (owner ya tenant/sharecropper) hone chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Claim payout ke liye bank account hona chahiye"}
     ],
-    "documents": ["Aadhaar", "Samagra ID", "Bank passbook"],
-    "apply_steps": ["Nearest camp ya ward office jao", "Form bharo", "Documents jama karo"],
-    "source_url": "https://www.myscheme.gov.in/",
-    "last_updated": "2026-11-29"
+    "documents": ["Aadhaar", "Land record ya tenancy agreement", "Sowing certificate", "Bank passbook"],
+    "apply_steps": [
+      "pmfby.gov.in portal, bank branch ya CSC par jao",
+      "Notified crop aur area select karke application bharo",
+      "Nominal premium pay karke policy receipt download karo"
+    ],
+    "source_url": "https://pmfby.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "kisan-credit-card",
+    "name": "Kisan Credit Card (KCC)",
+    "category": "farmer",
+    "benefits": "Short-term crop, dairy, and fisheries loan at subsidized interest (effective 4% p.a. on timely repayment)",
+    "rules": [
+      {"field": "occupation", "op": "==", "value": "farmer", "label": "Aap farmer ya agri-allied producer hone chahiye"},
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "age", "op": "<=", "value": 75, "label": "Age 75 saal se zyada nahi"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "PAN card", "Land ownership ya lease record", "Passport photo"],
+    "apply_steps": [
+      "JanSamarth portal ya apni nearest bank branch jao",
+      "KCC application form aur land details jama karo",
+      "Bank verification ke baad KCC card aur credit limit milegi"
+    ],
+    "source_url": "https://www.jansamarth.in/",
+    "last_updated": "2026-12-08"
   },
   {
     "id": "pmjjby",
     "name": "Pradhan Mantri Jeevan Jyoti Bima Yojana (PMJJBY)",
     "category": "insurance",
-    "benefits": "Rs 2 lakh life cover (death for any reason), premium Rs 436 per year",
+    "benefits": "Rs 2 lakh life cover (death due to any reason), annual premium Rs 436",
     "rules": [
       {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
       {"field": "age", "op": "<=", "value": 50, "label": "Age 50 saal se zyada nahi (join karne ke liye)"},
@@ -59,16 +111,16 @@
     "apply_steps": [
       "Apne bank ya post office me jao (ya net banking use karo)",
       "PMJJBY enrolment form bharo",
-      "Auto-debit ke liye consent do"
+      "Annual auto-debit ke liye consent do"
     ],
     "source_url": "https://financialservices.gov.in/pmjjby",
-    "last_updated": "2026-11-30"
+    "last_updated": "2026-12-08"
   },
   {
     "id": "pmsby",
     "name": "Pradhan Mantri Suraksha Bima Yojana (PMSBY)",
     "category": "insurance",
-    "benefits": "Rs 2 lakh accidental death/total disability cover (Rs 1 lakh partial disability), premium Rs 20 per year",
+    "benefits": "Rs 2 lakh accidental death/total disability cover (Rs 1 lakh partial disability), annual premium Rs 20",
     "rules": [
       {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
       {"field": "age", "op": "<=", "value": 70, "label": "Age 70 saal se zyada nahi"},
@@ -78,48 +130,465 @@
     "apply_steps": [
       "Apne bank ya post office me jao (ya net banking use karo)",
       "PMSBY enrolment form bharo",
-      "Auto-debit ke liye consent do"
+      "Annual auto-debit ke liye consent do"
     ],
     "source_url": "https://jansuraksha.gov.in/",
-    "last_updated": "2026-11-30"
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "atal-pension-yojana",
+    "name": "Atal Pension Yojana (APY)",
+    "category": "pension",
+    "benefits": "Guaranteed monthly pension of Rs 1,000 to Rs 5,000 after age 60 based on contribution slab",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "age", "op": "<=", "value": 40, "label": "Age 40 saal se zyada nahi"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Savings bank ya post office account hona chahiye"},
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Income tax payer nahi hone chahiye"}
+    ],
+    "documents": ["Aadhaar", "Bank account details", "Mobile number"],
+    "apply_steps": [
+      "Apne bank branch ya net banking par jao",
+      "APY registration form me pension slab (Rs 1,000-5,000) chuno",
+      "Nominee details bharo aur auto-debit set karo"
+    ],
+    "source_url": "https://www.npscra.nsdl.co.in/scheme-details.php",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "ignoaps-pension",
+    "name": "Indira Gandhi National Old Age Pension Scheme (IGNOAPS)",
+    "category": "pension",
+    "benefits": "Monthly pension for BPL senior citizens (Central share Rs 200 for age 60-79 and Rs 500 for 80+, plus state top-up)",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 60, "label": "Age kam se kam 60 saal honi chahiye"},
+      {"field": "is_bpl", "op": "==", "value": true, "label": "Parivar BPL (Below Poverty Line) category me hona chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Bank ya post office account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Age proof", "BPL card / SECC detail", "Bank passbook"],
+    "apply_steps": [
+      "Gram Panchayat, Ward Office ya Lok Seva Kendra jao",
+      "Old Age Pension form aur BPL proof jama karo",
+      "Verification ke baad har mahine DBT se pension aayegi"
+    ],
+    "source_url": "https://nsap.nic.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "igndps-disability",
+    "name": "Indira Gandhi National Disability Pension Scheme (IGNDPS)",
+    "category": "pension",
+    "benefits": "Monthly disability pension (Central share Rs 300/month, higher for 80+ age, plus state top-up) for persons with severe disability (80%+)",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "age", "op": "<=", "value": 79, "label": "Age 79 saal tak (80+ par higher old-age bracket milta hai)"},
+      {"field": "has_disability", "op": "==", "value": true, "label": "Divyangta (severe/multiple disability 80%+) honi chahiye"},
+      {"field": "is_bpl", "op": "==", "value": true, "label": "Parivar BPL category me hona chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "UDID / Disability Certificate (80%+)", "BPL card", "Bank passbook"],
+    "apply_steps": [
+      "Nearest Gram Panchayat, Municipal office ya UMANG/NSAP portal par apply karo",
+      "Disability certificate aur BPL proof submit karo",
+      "Sanction hone ke baad monthly pension bank me aayegi"
+    ],
+    "source_url": "https://nsap.nic.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "ladli-behna",
+    "name": "Mukhyamantri Ladli Behna Yojana (MP)",
+    "category": "women",
+    "benefits": "Monthly direct financial assistance (Rs 1,250/month) into bank accounts of eligible women in Madhya Pradesh",
+    "rules": [
+      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Madhya Pradesh ki permanent resident honi chahiye"},
+      {"field": "gender", "op": "==", "value": "female", "label": "Sirf mahilayein (married/widow/divorced/deserted)"},
+      {"field": "age", "op": ">=", "value": 21, "label": "Age kam se kam 21 saal"},
+      {"field": "age", "op": "<=", "value": 60, "label": "Age 60 saal se zyada nahi"},
+      {"field": "annual_income", "op": "<=", "value": 250000, "label": "Family annual income Rs 2.5 lakh ya kam"},
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Parivar me koi income tax payer nahi hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Samagra ID (e-KYC ke saath)", "Aadhaar-linked & DBT-enabled Bank passbook"],
+    "apply_steps": [
+      "Gram Panchayat, Ward Office ya camp me jao",
+      "Samagra e-KYC aur bank DBT status verify karao",
+      "Application form bhar kar live photo aur receipt lo"
+    ],
+    "source_url": "https://cmladlibahna.mp.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "mp-ladli-laxmi",
+    "name": "Ladli Laxmi Yojana (MP)",
+    "category": "women",
+    "benefits": "Educational incentives from Class 6 to graduation (Rs 25,000 in Ladli Laxmi 2.0) and Rs 1,00,000 payout at age 21",
+    "rules": [
+      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Parents Madhya Pradesh ke permanent resident hone chahiye"},
+      {"field": "gender", "op": "==", "value": "female", "label": "Sirf balika (girl child)"},
+      {"field": "age", "op": "<=", "value": 21, "label": "Age 21 saal tak (born on/after 1 Jan 2006)"},
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Parents income tax payer nahi hone chahiye"}
+    ],
+    "documents": ["Birth certificate", "Samagra ID", "Parents Aadhaar & residence proof", "Anganwadi registration"],
+    "apply_steps": [
+      "ladlilaxmi.mp.gov.in portal par jao ya Anganwadi/Lok Seva Kendra sampark karo",
+      "Girl child aur parents ki Samagra ID details bharo",
+      "Verification ke baad Ladli Laxmi certificate download karo"
+    ],
+    "source_url": "https://ladlilaxmi.mp.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "pm-ujjwala",
+    "name": "Pradhan Mantri Ujjwala Yojana (PMUY)",
+    "category": "women",
+    "benefits": "Deposit-free LPG gas connection with free first refill & stove support and per-cylinder targeted subsidy",
+    "rules": [
+      {"field": "gender", "op": "==", "value": "female", "label": "Applicant adult mahila honi chahiye"},
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "is_bpl", "op": "==", "value": true, "label": "Poor/BPL/AAY/SC/ST eligible parivar hona chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Subsidy ke liye bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "BPL/Ration card ya 14-point declaration", "Bank passbook", "Passport photo"],
+    "apply_steps": [
+      "pmuy.gov.in par online apply karo ya nearest LPG distributor jao",
+      "e-KYC aur BPL/Ration card details jama karo",
+      "Verification ke baad free LPG connection milega"
+    ],
+    "source_url": "https://www.pmuy.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "pm-matru-vandana",
+    "name": "Pradhan Mantri Matru Vandana Yojana (PMMVY)",
+    "category": "women",
+    "benefits": "Rs 5,000 maternity cash benefit in 2 installments for first child (and Rs 6,000 for second girl child under PMMVY 2.0)",
+    "rules": [
+      {"field": "gender", "op": "==", "value": "female", "label": "Applicant pregnant woman ya lactating mother honi chahiye"},
+      {"field": "age", "op": ">=", "value": 19, "label": "Age kam se kam 19 saal"},
+      {"field": "annual_income", "op": "<=", "value": 800000, "label": "Family annual income Rs 8 lakh se kam (ya BPL/e-Shram/SC/ST)"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Aadhaar-seeded bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "MCP (Mother & Child Protection) Card", "Income/BPL/e-Shram proof", "Bank passbook"],
+    "apply_steps": [
+      "Nearest Anganwadi Centre/ASHA worker ya pmmvy.wcd.gov.in par register karo",
+      "MCP card aur pregnancy/immunization details upload karo",
+      "Installments seedhe bank account me aayengi"
+    ],
+    "source_url": "https://pmmvy.wcd.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "sukanya-samriddhi",
+    "name": "Sukanya Samriddhi Yojana (SSY)",
+    "category": "women",
+    "benefits": "Govt-backed high-interest tax-free savings account for girl child education and marriage expenses",
+    "rules": [
+      {"field": "gender", "op": "==", "value": "female", "label": "Account sirf girl child ke naam par khulta hai"},
+      {"field": "age", "op": "<=", "value": 10, "label": "Account kholne ke samay girl child ki age 10 saal se kam honi chahiye"}
+    ],
+    "documents": ["Girl child birth certificate", "Parent/Guardian Aadhaar & PAN", "Address proof", "Passport photo"],
+    "apply_steps": [
+      "Nearest Post Office ya authorized bank branch jao",
+      "SSY account opening form bharo (min deposit Rs 250)",
+      "Passbook receive karo aur har saal kam se kam Rs 250 jama karo"
+    ],
+    "source_url": "https://www.nsiindia.gov.in/",
+    "last_updated": "2026-12-08"
   },
   {
     "id": "pm-sym",
     "name": "Pradhan Mantri Shram Yogi Maandhan (PM-SYM)",
     "category": "worker",
-    "benefits": "Rs 3000 per month pension after age 60; monthly contribution Rs 55 to Rs 200 (Govt gives equal share). Note: EPFO/NPS/ESIC member na hona rule abhi check nahi hota.",
+    "benefits": "Rs 3,000 per month assured pension after age 60; monthly contribution Rs 55 to Rs 200 (Govt gives equal share)",
     "rules": [
       {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
       {"field": "age", "op": "<=", "value": 40, "label": "Age 40 saal se zyada nahi"},
       {"field": "annual_income", "op": "<=", "value": 180000, "label": "Monthly income Rs 15,000 ya kam (yearly Rs 1.8 lakh)"},
-      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Income tax payer nahi hona chahiye"}
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Income tax payer nahi hona chahiye"},
+      {"field": "is_unorganised_worker", "op": "==", "value": true, "label": "Asangathit kshetra (unorganised sector) ke worker hone chahiye"},
+      {"field": "is_epfo_esic_nps_member", "op": "==", "value": false, "label": "EPFO, ESIC ya NPS ke member nahi hone chahiye"}
     ],
     "documents": ["Aadhaar", "Savings bank account ya Jan Dhan account (IFSC ke saath)", "Mobile number"],
     "apply_steps": [
-      "Nearest Common Service Centre (CSC) jao",
+      "Nearest Common Service Centre (CSC) jao ya maandhan.in kholo",
       "Aadhaar aur bank passbook saath le jao",
-      "Registration karo aur pehli installment cash me do"
+      "Registration karo aur pehli installment dekar auto-debit set karo"
     ],
     "source_url": "https://labour.gov.in/pm-sym",
-    "last_updated": "2026-11-30"
+    "last_updated": "2026-12-08"
   },
   {
-    "id": "pm-kmy",
-    "name": "Pradhan Mantri Kisan Maandhan Yojana (PM-KMY)",
-    "category": "farmer",
-    "benefits": "Rs 3000 per month pension after age 60; monthly contribution Rs 55 to Rs 200 (Govt gives equal share). Note: 2 hectare land limit abhi check nahi hoti.",
+    "id": "mp-sambal",
+    "name": "Mukhyamantri Jan Kalyan (Sambal 2.0) Yojana (MP)",
+    "category": "worker",
+    "benefits": "Rs 2 lakh normal death, Rs 4 lakh accidental death, Rs 2 lakh permanent disability cover, Rs 5,000 funeral help & education support",
     "rules": [
-      {"field": "occupation", "op": "==", "value": "farmer", "label": "Aap small/marginal farmer hone chahiye"},
+      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Madhya Pradesh ke permanent resident hone chahiye"},
+      {"field": "is_unorganised_worker", "op": "==", "value": true, "label": "Asangathit kshetra (unorganised) worker hone chahiye"},
       {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
-      {"field": "age", "op": "<=", "value": 40, "label": "Age 40 saal se zyada nahi"}
+      {"field": "age", "op": "<=", "value": 60, "label": "Age 60 saal se zyada nahi"},
+      {"field": "land_hectares", "op": "<=", "value": 1, "label": "Krishi bhoomi 1 hectare se zyada nahi honi chahiye"},
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Income tax payer nahi hone chahiye"},
+      {"field": "is_epfo_esic_nps_member", "op": "==", "value": false, "label": "EPF/ESIC member nahi hone chahiye"}
     ],
-    "documents": ["Aadhaar", "Land record", "Savings bank account ya PM-KISAN account"],
+    "documents": ["Samagra ID (Family & Member)", "Aadhaar card", "Bank passbook", "Mobile number"],
     "apply_steps": [
-      "Nearest CSC ya official portal pe enrolment karo (verify)",
-      "Documents dikhao",
-      "Monthly contribution ke liye auto-debit set karo"
+      "sambal.mp.gov.in par jao ya CSC / Gram Panchayat / Ward Office jao",
+      "Samagra ID aur Aadhaar e-KYC se Sambal registration bharo",
+      "Verification ke baad digital Sambal card download karo"
     ],
-    "source_url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2022/jan/doc20221185101.pdf",
-    "last_updated": "2026-11-30"
+    "source_url": "https://sambal.mp.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "e-shram",
+    "name": "e-Shram Card (National Database of Unorganised Workers)",
+    "category": "worker",
+    "benefits": "12-digit UAN e-Shram card linking unorganised and gig workers to social security, pension, and welfare benefits",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 16, "label": "Age kam se kam 16 saal"},
+      {"field": "age", "op": "<=", "value": 59, "label": "Age 59 saal se zyada nahi"},
+      {"field": "is_unorganised_worker", "op": "==", "value": true, "label": "Unorganised ya gig sector worker hone chahiye"},
+      {"field": "is_epfo_esic_nps_member", "op": "==", "value": false, "label": "EPFO/ESIC ke member nahi hone chahiye"},
+      {"field": "pays_income_tax", "op": "==", "value": false, "label": "Income tax payer nahi hone chahiye"}
+    ],
+    "documents": ["Aadhaar", "Aadhaar-linked mobile number", "Bank account details"],
+    "apply_steps": [
+      "eshram.gov.in kholo ya nearest CSC center jao",
+      "Aadhaar OTP se verify karke occupation aur bank details bharo",
+      "Apna UAN e-Shram card turant download karo"
+    ],
+    "source_url": "https://eshram.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "pm-vishwakarma",
+    "name": "PM Vishwakarma Scheme",
+    "category": "worker",
+    "benefits": "Recognition certificate & ID, Rs 15,000 toolkit e-voucher, Rs 500/day training stipend, and collateral-free credit up to Rs 3 lakh at 5% interest",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "is_unorganised_worker", "op": "==", "value": true, "label": "Traditional artisan/craftsperson (18 trades) me self-employed hone chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Mobile number", "Bank passbook", "Ration card"],
+    "apply_steps": [
+      "Nearest CSC center par jaakar pmvishwakarma.gov.in par register karo",
+      "Aadhaar biometric verify karke trade details chuno",
+      "Gram Panchayat/ULB approval ke baad skill training aur toolkit lo"
+    ],
+    "source_url": "https://pmvishwakarma.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "pm-mudra",
+    "name": "Pradhan Mantri Mudra Yojana (PMMY)",
+    "category": "worker",
+    "benefits": "Collateral-free micro-business loans: Shishu (up to Rs 50k), Kishore (Rs 50k-5L), Tarun (Rs 5L-10L), Tarun Plus (up to Rs 20L)",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Age kam se kam 18 saal"},
+      {"field": "age", "op": "<=", "value": 65, "label": "Age 65 saal se zyada nahi"},
+      {"field": "occupation", "op": "in", "value": ["self-employed", "worker", "farmer", "unemployed"], "label": "Small business, trading, service ya agri-allied enterprise plan hona chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "PAN card", "Business plan / Quotation", "Bank statement", "Address proof"],
+    "apply_steps": [
+      "jansamarth.in ya udyamimitra.in par online apply karo ya bank branch jao",
+      "Shishu/Kishore/Tarun category select karke business details dalo",
+      "Bank verification ke baad Mudra loan sanction hoga"
+    ],
+    "source_url": "https://www.jansamarth.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "pmkvy",
+    "name": "Pradhan Mantri Kaushal Vikas Yojana (PMKVY 4.0)",
+    "category": "worker",
+    "benefits": "Free industry-relevant skill training, Govt certification, and placement/entrepreneurship support",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 15, "label": "Age kam se kam 15 saal"},
+      {"field": "age", "op": "<=", "value": 45, "label": "Age 45 saal se zyada nahi"},
+      {"field": "occupation", "op": "in", "value": ["student", "unemployed", "worker", "self-employed"], "label": "Youth, school/college dropout ya job seeker hone chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Aadhaar-linked bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Bank passbook", "Education certificate (agar ho)", "Passport photo"],
+    "apply_steps": [
+      "skillindiadigital.gov.in ya pmkvyofficial.org par candidate register karo",
+      "Apni pasand ka job role aur nearest training center chuno",
+      "Training complete karke assessment aur Skill India certificate lo"
+    ],
+    "source_url": "https://www.pmkvyofficial.org/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "mp-mmvy",
+    "name": "Mukhyamantri Medhavi Vidyarthi Yojana (MMVY - MP)",
+    "category": "student",
+    "benefits": "Full tuition fee reimbursement for higher education (Engineering/JEE, Medical/NEET, Law/CLAT, UG courses) in MP",
+    "rules": [
+      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Madhya Pradesh ke permanent resident hone chahiye"},
+      {"field": "occupation", "op": "==", "value": "student", "label": "Applicant student hone chahiye"},
+      {"field": "education", "op": "in", "value": ["12th", "graduate", "post graduate"], "label": "12th pass (70% MP Board ya 85% CBSE/ICSE) hona zaroori hai"},
+      {"field": "annual_income", "op": "<=", "value": 800000, "label": "Family annual income Rs 8 lakh se kam honi chahiye"}
+    ],
+    "documents": ["Aadhaar", "Samagra ID", "10th & 12th marksheet", "Income certificate", "MP Domicile", "College admission & fee receipt"],
+    "apply_steps": [
+      "medhavikalyan.mp.gov.in portal par new registration karo",
+      "12th marks, entrance rank (JEE/NEET/CLAT) aur college details bharo",
+      "Institute verification ke baad fee assistance milegi"
+    ],
+    "source_url": "https://medhavikalyan.mp.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "mp-gaon-ki-beti",
+    "name": "Gaon Ki Beti Yojana (MP)",
+    "category": "student",
+    "benefits": "Rs 5,000 per year (Rs 500/month for 10 months) scholarship for rural girl students pursuing graduation",
+    "rules": [
+      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Madhya Pradesh ki rural (gramin) resident honi chahiye"},
+      {"field": "gender", "op": "==", "value": "female", "label": "Sirf chhatrayein (girl students)"},
+      {"field": "occupation", "op": "==", "value": "student", "label": "Regular college/graduation student honi chahiye"},
+      {"field": "education", "op": "in", "value": ["12th", "graduate"], "label": "12th pass (60%+ marks) ke baad UG course me enrolled honi chahiye"}
+    ],
+    "documents": ["Aadhaar", "Samagra ID", "12th marksheet", "Gaon ki Beti / Rural residence certificate", "College admission proof", "Bank passbook"],
+    "apply_steps": [
+      "hescholarship.mp.gov.in ya MP State Scholarship portal par register karo",
+      "Gaon ki Beti Yojana chuno aur documents upload karo",
+      "College principal verify karega aur scholarship DBT se aayegi"
+    ],
+    "source_url": "https://hescholarship.mp.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "mp-pratibha-kiran",
+    "name": "Pratibha Kiran Yojana (MP)",
+    "category": "student",
+    "benefits": "Rs 5,000 per year (Rs 500/month for 10 months; Rs 750/month for technical/medical) for urban BPL girl students",
+    "rules": [
+      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Madhya Pradesh ki urban (shahri) resident honi chahiye"},
+      {"field": "gender", "op": "==", "value": "female", "label": "Sirf chhatrayein (girl students)"},
+      {"field": "occupation", "op": "==", "value": "student", "label": "Regular graduation student honi chahiye"},
+      {"field": "education", "op": "in", "value": ["12th", "graduate"], "label": "12th pass (60%+ marks) ke baad UG course me enrolled honi chahiye"},
+      {"field": "is_bpl", "op": "==", "value": true, "label": "Parivar BPL (Below Poverty Line) hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Samagra ID", "BPL card", "12th marksheet", "College admission receipt", "Bank passbook"],
+    "apply_steps": [
+      "hescholarship.mp.gov.in portal par student profile banao",
+      "Pratibha Kiran form me BPL aur college details upload karo",
+      "College verification ke baad scholarship bank me aayegi"
+    ],
+    "source_url": "https://hescholarship.mp.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "mp-post-matric-sc",
+    "name": "MP Post-Matric Scholarship for SC Students (MPTAAS)",
+    "category": "student",
+    "benefits": "Tuition fee reimbursement and maintenance allowance for SC students studying from Class 11 to PhD",
+    "rules": [
+      {"field": "state", "op": "==", "value": "madhya pradesh", "label": "Madhya Pradesh ke permanent resident hone chahiye"},
+      {"field": "occupation", "op": "==", "value": "student", "label": "Applicant regular student hone chahiye"},
+      {"field": "category", "op": "==", "value": "sc", "label": "Scheduled Caste (SC) category se hone chahiye"},
+      {"field": "education", "op": "in", "value": ["10th", "12th", "graduate", "post graduate"], "label": "10th pass (Class 11 ya higher course me enrolled) hone chahiye"},
+      {"field": "annual_income", "op": "<=", "value": 250000, "label": "Family annual income Rs 2.5 lakh tak honi chahiye"}
+    ],
+    "documents": ["Aadhaar", "Samagra ID", "Digital Caste Certificate", "Income Certificate", "Marksheet", "Bank passbook (NPCI mapped)"],
+    "apply_steps": [
+      "tribal.mp.gov.in/mptaas par Aadhaar e-KYC se profile banao",
+      "Post-Matric Scholarship SC chuno aur admission details bharo",
+      "Application submit karke college me hardcopy/verification karao"
+    ],
+    "source_url": "https://www.tribal.mp.gov.in/mptaas",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "ayushman-bharat-pmjay",
+    "name": "Ayushman Bharat PM-JAY",
+    "category": "health",
+    "benefits": "Up to Rs 5 lakh per family per year cashless hospitalization cover across empanelled public and private hospitals",
+    "rules": [
+      {"field": "is_bpl", "op": "==", "value": true, "label": "SECC 2011 / BPL / Antyodaya / eligible deprived parivar me hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Ration card / Samagra ID", "PM-JAY letter (agar ho)"],
+    "apply_steps": [
+      "beneficiary.nha.gov.in ya Ayushman App par eligibility check karo",
+      "Aadhaar OTP se e-KYC complete karo",
+      "Apna Ayushman Card download karke empanelled hospital me cashless ilaj pao"
+    ],
+    "source_url": "https://beneficiary.nha.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "ayushman-senior-70",
+    "name": "Ayushman Vaya Vandana Card (Senior Citizens 70+)",
+    "category": "health",
+    "benefits": "Dedicated Rs 5 lakh annual free health insurance cover for every senior citizen aged 70+ regardless of income",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 70, "label": "Age kam se kam 70 saal honi chahiye"}
+    ],
+    "documents": ["Aadhaar card (age verification ke liye)", "Mobile number"],
+    "apply_steps": [
+      "beneficiary.nha.gov.in ya Ayushman App kholo",
+      "70+ Senior Citizen option chuno aur Aadhaar e-KYC karo",
+      "Turant Ayushman Vaya Vandana Card download karo"
+    ],
+    "source_url": "https://beneficiary.nha.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "pmay-gramin",
+    "name": "Pradhan Mantri Awas Yojana – Gramin (PMAY-G)",
+    "category": "housing",
+    "benefits": "Financial assistance (Rs 1.20 lakh in plains, Rs 1.30 lakh in hilly areas) + MGNREGA wage support to build a pucca rural house",
+    "rules": [
+      {"field": "is_bpl", "op": "==", "value": true, "label": "Houseless ya kutcha ghar wale SECC/Awaas+ poor rural parivar hone chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Aadhaar-linked bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Job card (MGNREGA)", "Bank passbook", "Swachh Bharat / land consent details"],
+    "apply_steps": [
+      "Gram Panchayat / Awaas+ survey me naam aur housing status check karo",
+      "Gram Sabha verification ke baad sanction order jari hoga",
+      "Construction stages ke hisab se installments DBT se milengi"
+    ],
+    "source_url": "https://pmayg.nic.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "pmay-urban",
+    "name": "Pradhan Mantri Awas Yojana – Urban (PMAY-U 2.0)",
+    "category": "housing",
+    "benefits": "Financial assistance / interest subsidy for EWS and LIG urban families who do not own a pucca house anywhere in India",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Applicant adult (18+) hone chahiye"},
+      {"field": "annual_income", "op": "<=", "value": 600000, "label": "Family annual income EWS (<=3L) ya LIG (<=6L) limit me honi chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar (family members ka)", "Income certificate", "Land/house non-ownership affidavit", "Bank passbook"],
+    "apply_steps": [
+      "pmay-urban.gov.in par Unified Web Portal kholo ya Urban Local Body (Nagar Nigam) jao",
+      "Beneficiary-led construction ya interest subsidy vertical chuno",
+      "Aadhaar aur income details verify karke apply karo"
+    ],
+    "source_url": "https://pmay-urban.gov.in/",
+    "last_updated": "2026-12-08"
+  },
+  {
+    "id": "pm-surya-ghar",
+    "name": "PM Surya Ghar: Muft Bijli Yojana",
+    "category": "housing",
+    "benefits": "Up to Rs 78,000 subsidy for installing rooftop solar (up to 3 kW) and up to 300 units free electricity per month",
+    "rules": [
+      {"field": "age", "op": ">=", "value": 18, "label": "Applicant adult (residential electricity consumer) hone chahiye"},
+      {"field": "has_bank_account", "op": "==", "value": true, "label": "Subsidy DBT ke liye bank account hona chahiye"}
+    ],
+    "documents": ["Aadhaar", "Latest electricity bill (residential)", "Roof ownership proof", "Cancelled cheque / Bank passbook"],
+    "apply_steps": [
+      "pmsuryaghar.gov.in par apni state aur DISCOM consumer number se register karo",
+      "Rooftop solar feasibility approval ke baad registered vendor se plant lagwao",
+      "Net meter lagne ke baad 30 din me subsidy bank me aayegi"
+    ],
+    "source_url": "https://pmsuryaghar.gov.in/",
+    "last_updated": "2026-12-08"
   }
 ]

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getScheme } from "../api";
+import { getFeedback, getScheme, submitFeedback } from "../api";
 import { useLang } from "../LanguageContext";
 
 const STATUS_STYLE = {
@@ -21,11 +21,21 @@ export default function SchemeDetail({ schemeId, result, onBack }) {
   const { t } = useLang();
   const [scheme, setScheme] = useState(null);
   const [error, setError] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [feedbackSaving, setFeedbackSaving] = useState(false);
+  const [feedbackDone, setFeedbackDone] = useState(false);
+  const [feedbackError, setFeedbackError] = useState("");
+  const [feedbackStats, setFeedbackStats] = useState({ count: 0, average_rating: null });
 
   useEffect(() => {
     let cancelled = false;
     setScheme(null);
     setError(false);
+    setFeedbackDone(false);
+    setFeedbackError("");
+    setComment("");
+    setRating(5);
 
     getScheme(schemeId)
       .then((data) => {
@@ -35,22 +45,64 @@ export default function SchemeDetail({ schemeId, result, onBack }) {
         if (!cancelled) setError(true);
       });
 
+    getFeedback(schemeId)
+      .then((data) => {
+        if (!cancelled) setFeedbackStats(data);
+      })
+      .catch(() => {});
+
     return () => {
       cancelled = true;
     };
   }, [schemeId]);
 
+  const handleFeedbackSubmit = async (e) => {
+    e.preventDefault();
+    setFeedbackSaving(true);
+    setFeedbackError("");
+    try {
+      await submitFeedback({ scheme_id: schemeId, rating, comment });
+      setFeedbackDone(true);
+      setComment("");
+      const updated = await getFeedback(schemeId);
+      setFeedbackStats(updated);
+    } catch {
+      setFeedbackError(t("feedback.error"));
+    } finally {
+      setFeedbackSaving(false);
+    }
+  };
+
   const status = result ? STATUS_STYLE[result.status] : null;
 
   return (
     <div className="space-y-5">
-      <button
-        type="button"
-        onClick={onBack}
-        className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-      >
-        {t("detail.back")}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <button
+          type="button"
+          onClick={onBack}
+          className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+        >
+          {t("detail.back")}
+        </button>
+
+        {scheme && (
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="rounded-xl bg-saffron px-4 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-saffron-dark"
+          >
+            📄 {t("pdf.download")}
+          </button>
+        )}
+      </div>
+
+      {scheme && (
+        <div className="hidden border-b-2 border-navy pb-3 print:block">
+          <p className="text-lg font-bold text-navy">{t("appTitle")} — {t("pdf.subtitle")}</p>
+          <p className="text-xs text-gray-500">{t("pdf.printedOn")}</p>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
@@ -87,12 +139,13 @@ export default function SchemeDetail({ schemeId, result, onBack }) {
           </Section>
 
           <Section title={t("detail.documents")}>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 print:flex-col">
               {scheme.documents.map((doc) => (
                 <span
                   key={doc}
-                  className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-700"
+                  className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-700 print:border-0 print:bg-transparent print:px-0 print:py-0.5"
                 >
+                  <span className="mr-2 hidden print:inline">☐</span>
                   {doc}
                 </span>
               ))}
@@ -124,6 +177,64 @@ export default function SchemeDetail({ schemeId, result, onBack }) {
             <span>
               {t("detail.updated")}: {scheme.last_updated}
             </span>
+          </div>
+
+          <div className="print:hidden">
+            <Section title={t("feedback.title")}>
+            {feedbackStats.count > 0 && (
+              <p className="mb-3 text-xs font-medium text-gray-600">
+                {t("feedback.average")}:{" "}
+                <span className="font-bold text-saffron-dark">
+                  ★ {feedbackStats.average_rating}/5
+                </span>{" "}
+                ({feedbackStats.count} {t("feedback.reviews")})
+              </p>
+            )}
+
+            {feedbackDone ? (
+              <div className="rounded-xl bg-green-50 p-3 text-sm font-medium text-indgreen">
+                ✓ {t("feedback.thanks")}
+              </div>
+            ) : (
+              <form onSubmit={handleFeedbackSubmit} className="space-y-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="mr-2 text-xs font-medium text-gray-600">
+                    {t("feedback.ratingLabel")}:
+                  </span>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRating(star)}
+                      className={`text-xl leading-none transition ${
+                        star <= rating ? "text-saffron" : "text-gray-300"
+                      }`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+
+                <textarea
+                  rows={2}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder={t("feedback.commentPlaceholder")}
+                  className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-navy focus:outline-none"
+                />
+
+                {feedbackError && <p className="text-xs text-red-600">{feedbackError}</p>}
+
+                <button
+                  type="submit"
+                  disabled={feedbackSaving}
+                  className="rounded-xl bg-navy px-4 py-2 text-xs font-bold text-white transition hover:bg-navy-dark disabled:opacity-60"
+                >
+                  {feedbackSaving ? t("feedback.submitting") : t("feedback.submit")}
+                </button>
+              </form>
+            )}
+            </Section>
           </div>
         </>
       )}

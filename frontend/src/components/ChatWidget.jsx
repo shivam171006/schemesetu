@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getChatStatus, sendChatMessage } from "../api";
+import { getChatHistory, getChatStatus, sendChatMessage } from "../api";
 import { useLang } from "../LanguageContext";
 
 const STATUS_BADGE = {
@@ -8,14 +8,100 @@ const STATUS_BADGE = {
   not_eligible: { key: "results.notEligible", cls: "bg-gray-100 text-gray-600" },
 };
 
-export default function ChatWidget({ profile, onOpenScheme }) {
+export default function ChatWidget({ profile, user, onOpenScheme }) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
   const [provider, setProvider] = useState("retrieval_only");
+  const [listening, setListening] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState(null);
+  const recognitionRef = useRef(null);
   const bottomRef = useRef(null);
+
+  const SpeechRecognitionAPI =
+    typeof window !== "undefined"
+      ? window.SpeechRecognition || window.webkitSpeechRecognition
+      : null;
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop?.();
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const toggleMic = () => {
+    if (!SpeechRecognitionAPI) return;
+    if (listening) {
+      recognitionRef.current?.stop?.();
+      setListening(false);
+      return;
+    }
+
+    const rec = new SpeechRecognitionAPI();
+    rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || "";
+      if (transcript) {
+        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
+
+  const toggleSpeak = (idx, content) => {
+    if (typeof window === "undefined" || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    if (speakingIdx === idx) {
+      setSpeakingIdx(null);
+      return;
+    }
+
+    const cleanText = content
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/[*_`#•→]/g, " ")
+      .trim();
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = lang === "hi" ? "hi-IN" : "en-IN";
+    utterance.onend = () => setSpeakingIdx(null);
+    utterance.onerror = () => setSpeakingIdx(null);
+    setSpeakingIdx(idx);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    getChatHistory()
+      .then((rows) => {
+        if (cancelled || !Array.isArray(rows) || rows.length === 0) return;
+        const hydrated = [];
+        for (const row of rows) {
+          hydrated.push({ role: "user", content: row.question });
+          hydrated.push({
+            role: "assistant",
+            content: row.answer,
+            sources: row.sources || [],
+          });
+        }
+        setMessages(hydrated);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!open) return;
@@ -83,7 +169,7 @@ export default function ChatWidget({ profile, onOpenScheme }) {
   const hasProfile = profile && Object.keys(profile).length > 0;
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3">
+    <div className="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3 print:hidden">
       {open && (
         <section
           aria-label={t("chat.title")}
@@ -159,6 +245,16 @@ export default function ChatWidget({ profile, onOpenScheme }) {
                   {msg.content}
                 </div>
 
+                {msg.role === "assistant" && !msg.isError && typeof window !== "undefined" && window.speechSynthesis && (
+                  <button
+                    type="button"
+                    onClick={() => toggleSpeak(idx, msg.content)}
+                    className="mt-1 text-[11px] font-medium text-navy/80 hover:text-navy"
+                  >
+                    {speakingIdx === idx ? `⏹ ${t("voice.stopSpeaking")}` : `🔊 ${t("voice.speak")}`}
+                  </button>
+                )}
+
                 {msg.sources && msg.sources.length > 0 && (
                   <div className="mt-1.5 flex max-w-[92%] flex-wrap gap-1.5">
                     {msg.sources.map((src) => {
@@ -196,11 +292,26 @@ export default function ChatWidget({ profile, onOpenScheme }) {
             onSubmit={handleSubmit}
             className="flex items-center gap-2 border-t border-gray-200 bg-white p-2.5"
           >
+            {SpeechRecognitionAPI && (
+              <button
+                type="button"
+                onClick={toggleMic}
+                title={t("voice.micTitle")}
+                aria-label={t("voice.micTitle")}
+                className={`rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
+                  listening
+                    ? "animate-pulse border-red-400 bg-red-50 text-red-600"
+                    : "border-gray-300 bg-gray-50 text-navy hover:bg-gray-100"
+                }`}
+              >
+                {listening ? "🎙️" : "🎤"}
+              </button>
+            )}
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={t("chat.placeholder")}
+              placeholder={listening ? t("voice.listening") : t("chat.placeholder")}
               disabled={sending}
               className="flex-1 rounded-xl border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-navy"
             />

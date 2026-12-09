@@ -127,9 +127,24 @@ function Stepper({ step, labels }) {
   );
 }
 
-export default function ProfileForm({ onSubmit, loading }) {
+function profileToForm(savedProfile) {
+  if (!savedProfile) return INITIAL;
+  const next = { ...INITIAL };
+  for (const key of Object.keys(INITIAL)) {
+    const val = savedProfile[key];
+    if (val === undefined || val === null) continue;
+    if (BOOL_FIELDS.includes(key)) {
+      next[key] = val ? "yes" : "no";
+    } else {
+      next[key] = String(val);
+    }
+  }
+  return next;
+}
+
+export default function ProfileForm({ onSubmit, loading, savedProfile }) {
   const { t } = useLang();
-  const [form, setForm] = useState(INITIAL);
+  const [form, setForm] = useState(() => profileToForm(savedProfile));
   const [step, setStep] = useState(1);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });

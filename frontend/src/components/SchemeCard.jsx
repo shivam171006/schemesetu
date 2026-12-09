@@ -21,7 +21,13 @@ const STATUS = {
   },
 };
 
-export default function SchemeCard({ scheme, onOpen }) {
+export default function SchemeCard({
+  scheme,
+  onOpen,
+  isCompared = false,
+  compareDisabled = false,
+  onToggleCompare,
+}) {
   const { t } = useLang();
   const status = STATUS[scheme.status];
 
@@ -103,13 +109,29 @@ export default function SchemeCard({ scheme, onOpen }) {
         </details>
       )}
 
-      <button
-        type="button"
-        onClick={() => onOpen(scheme.id)}
-        className="mt-4 w-full rounded-xl border border-navy px-4 py-2 text-sm font-semibold text-navy hover:bg-navy hover:text-white"
-      >
-        {t("results.viewDetails")}
-      </button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => onOpen(scheme.id)}
+          className="flex-1 rounded-xl border border-navy px-4 py-2 text-sm font-semibold text-navy hover:bg-navy hover:text-white"
+        >
+          {t("results.viewDetails")}
+        </button>
+        {onToggleCompare && (
+          <button
+            type="button"
+            disabled={!isCompared && compareDisabled}
+            onClick={() => onToggleCompare(scheme.id)}
+            className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              isCompared
+                ? "border-saffron bg-saffron text-white"
+                : "border-gray-300 bg-white text-gray-700 hover:border-saffron hover:text-saffron-dark disabled:cursor-not-allowed disabled:opacity-40"
+            }`}
+          >
+            {isCompared ? t("compare.added") : t("compare.add")}
+          </button>
+        )}
+      </div>
 
       <div className="mt-4 flex items-center justify-between text-xs text-gray-500">
         <a

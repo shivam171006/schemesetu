@@ -19,6 +19,12 @@ def load_schemes():
         return json.load(f)
 
 
+def save_schemes(schemes):
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(schemes, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
 def check_rule(rule, profile):
     """Returns 'pass', 'fail' or 'missing'."""
     value = profile.get(rule["field"])

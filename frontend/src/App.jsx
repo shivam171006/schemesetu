@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { checkEligibility } from "./api";
+import { checkEligibility, getAuthToken, getMe, setAuthToken } from "./api";
 import { useLang } from "./LanguageContext";
+import AdminDashboard from "./components/AdminDashboard";
+import AuthModal from "./components/AuthModal";
+import CompareModal from "./components/CompareModal";
 import ProfileForm from "./components/ProfileForm";
 import SchemeCard from "./components/SchemeCard";
 import SchemeDetail from "./components/SchemeDetail";
@@ -36,6 +39,10 @@ export default function App() {
   const { lang, setLang, t } = useLang();
   const [results, setResults] = useState(null);
   const [lastProfile, setLastProfile] = useState(null);
+  const [compareIds, setCompareIds] = useState([]);
+  const [showCompare, setShowCompare] = useState(false);
+  const [user, setUser] = useState(null);
+  const [authModalMode, setAuthModalMode] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
@@ -43,6 +50,19 @@ export default function App() {
   const resultsRef = useRef(null);
 
   const selectedId = getSelectedId(hash);
+  const isAdminView = hash === "#/admin" && user?.role === "admin";
+
+  useEffect(() => {
+    if (!getAuthToken()) return;
+    getMe()
+      .then((data) => {
+        if (data?.user) {
+          setUser(data.user);
+          if (data.user.profile) setLastProfile(data.user.profile);
+        }
+      })
+      .catch(() => setAuthToken(""));
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => setHash(window.location.hash);
@@ -68,12 +88,21 @@ export default function App() {
     window.location.hash = "";
   };
 
+  const toggleCompare = (id) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
+      if (prev.length >= 3) return prev;
+      return [...prev, id];
+    });
+  };
+
   const handleSubmit = async (profile) => {
     setLoading(true);
     setError("");
     try {
       const data = await checkEligibility(profile);
       setLastProfile(profile);
+      setUser((prev) => (prev ? { ...prev, profile } : prev));
       setResults(data);
       setFilter("all");
     } catch (err) {
@@ -104,14 +133,14 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-cream">
-      <div className="flex h-1.5">
+    <div className="min-h-screen bg-cream print:bg-white">
+      <div className="flex h-1.5 print:hidden">
         <div className="flex-1 bg-saffron" />
         <div className="flex-1 bg-white" />
         <div className="flex-1 bg-indgreen" />
       </div>
 
-      <header className="bg-navy text-white">
+      <header className="bg-navy text-white print:hidden">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-6">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-saffron text-xl font-bold text-white shadow">
@@ -123,20 +152,98 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex shrink-0 gap-1 rounded-full border border-white/30 p-1">
-            {langButton("hi", "हिंदी")}
-            {langButton("en", "English")}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {user?.role === "admin" && (
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.hash = isAdminView ? "" : "/admin";
+                }}
+                className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                  isAdminView
+                    ? "bg-white text-navy"
+                    : "bg-saffron text-white hover:bg-saffron-dark"
+                }`}
+              >
+                {t("admin.navBtn")}
+              </button>
+            )}
+
+            {user ? (
+              <div className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs">
+                <span className="font-semibold text-white">{user.name}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthToken("");
+                    setUser(null);
+                    if (isAdminView) window.location.hash = "";
+                  }}
+                  className="rounded-full bg-white/15 px-2.5 py-0.5 font-medium text-blue-100 hover:bg-white/25 hover:text-white"
+                >
+                  {t("auth.logoutBtn")}
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAuthModalMode("login")}
+                  className="rounded-full border border-white/30 px-3 py-1 text-xs font-medium text-white hover:bg-white/15"
+                >
+                  {t("auth.loginBtn")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthModalMode("register")}
+                  className="rounded-full bg-saffron px-3 py-1 text-xs font-bold text-white hover:bg-saffron-dark"
+                >
+                  {t("auth.registerBtn")}
+                </button>
+              </div>
+            )}
+
+            <div className="flex shrink-0 gap-1 rounded-full border border-white/30 p-1">
+              {langButton("hi", "हिंदी")}
+              {langButton("en", "English")}
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-8 px-4 py-8">
-        {selectedId && (
-          <SchemeDetail schemeId={selectedId} result={selectedResult} onBack={closeScheme} />
-        )}
+      <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 print:py-2">
+        {isAdminView ? (
+          <AdminDashboard onBack={closeScheme} />
+        ) : (
+          <>
+            {selectedId && (
+              <SchemeDetail schemeId={selectedId} result={selectedResult} onBack={closeScheme} />
+            )}
 
-        <div className={selectedId ? "hidden" : "space-y-8"}>
-          <ProfileForm onSubmit={handleSubmit} loading={loading} />
+            <div className={selectedId ? "hidden" : "space-y-8"}>
+          {user && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-xs font-medium text-indgreen">
+              <span>✓ {t("auth.savedBanner")}</span>
+              {user.role === "admin" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.hash = "/admin";
+                  }}
+                  className="rounded-lg bg-navy px-3 py-1 text-xs font-bold text-white hover:bg-navy-dark"
+                >
+                  {t("admin.openDashboard")}
+                </button>
+              )}
+            </div>
+          )}
+
+          <ProfileForm
+            key={user?.id || "guest"}
+            onSubmit={handleSubmit}
+            loading={loading}
+            savedProfile={user?.profile || null}
+          />
 
           {error && (
             <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</div>
@@ -165,23 +272,90 @@ export default function App() {
                 {filter === "all" ? t("results.filterOff") : t("results.filterOn")}
               </p>
 
+              {compareIds.length > 0 && (
+                <div className="sticky top-3 z-30 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-saffron/50 bg-white px-4 py-3 shadow-md">
+                  <div className="text-xs font-semibold text-navy">
+                    {compareIds.length} {t("compare.selected")}
+                    {compareIds.length < 2 && (
+                      <span className="ml-2 font-normal text-gray-500">
+                        ({t("compare.hint")})
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCompareIds([])}
+                      className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                    >
+                      {t("compare.clear")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={compareIds.length < 2}
+                      onClick={() => setShowCompare(true)}
+                      className="rounded-lg bg-saffron px-3.5 py-1.5 text-xs font-bold text-white hover:bg-saffron-dark disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {t("compare.action")} ({compareIds.length})
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {visible.length === 0 ? (
                 <p className="text-sm text-gray-500">{t("results.empty")}</p>
               ) : (
                 visible.map((scheme) => (
-                  <SchemeCard key={scheme.id} scheme={scheme} onOpen={openScheme} />
+                  <SchemeCard
+                    key={scheme.id}
+                    scheme={scheme}
+                    onOpen={openScheme}
+                    isCompared={compareIds.includes(scheme.id)}
+                    compareDisabled={compareIds.length >= 3}
+                    onToggleCompare={toggleCompare}
+                  />
                 ))
               )}
             </section>
           )}
-        </div>
+            </div>
+          </>
+        )}
       </main>
 
-      <footer className="mx-auto max-w-3xl px-4 pb-10 text-center text-xs text-gray-500">
+      <footer className="mx-auto max-w-3xl px-4 pb-10 text-center text-xs text-gray-500 print:hidden">
         {t("footer")}
       </footer>
 
-      <ChatWidget profile={lastProfile} onOpenScheme={openScheme} />
+      <ChatWidget
+        key={user?.id || "guest"}
+        profile={lastProfile}
+        user={user}
+        onOpenScheme={openScheme}
+      />
+
+      {showCompare && compareIds.length >= 2 && (
+        <CompareModal
+          schemeIds={compareIds}
+          results={results}
+          onClose={() => setShowCompare(false)}
+          onOpenScheme={openScheme}
+        />
+      )}
+
+      {authModalMode && (
+        <AuthModal
+          initialMode={authModalMode}
+          onClose={() => setAuthModalMode(null)}
+          onSuccess={(loggedUser) => {
+            setUser(loggedUser);
+            if (loggedUser?.profile) setLastProfile(loggedUser.profile);
+            if (loggedUser?.role === "admin") {
+              window.location.hash = "/admin";
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
