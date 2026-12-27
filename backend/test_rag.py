@@ -130,5 +130,78 @@ def test_chat_endpoints_via_fastapi_client(tmp_path, monkeypatch):
         empty_resp = client.post("/chat", json={"message": "   ", "lang": "en"})
         assert empty_resp.status_code == 422
 
+        ext_resp = client.post(
+            "/profile/extract",
+            json={
+                "text": "Mera naam Ramesh hai, umar 35 saal, MP ka kisan hu, 1.5 hectare zameen hai, bank account hai aur tax nahi bharta"
+            },
+        )
+        assert ext_resp.status_code == 200
+        ext = ext_resp.json()["profile"]
+        assert ext["name"] == "Ramesh"
+        assert ext["age"] == 35
+        assert ext["state"] == "Madhya Pradesh"
+        assert ext["occupation"] == "farmer"
+        assert ext["land_hectares"] == 1.5
+        assert ext["has_bank_account"] is True
+        assert ext["pays_income_tax"] is False
+
+        blank_ext = client.post("/profile/extract", json={"text": "   "})
+        assert blank_ext.status_code == 422
+
     main.app.dependency_overrides.clear()
     test_engine.dispose()
+
+
+def test_extract_profile_hindi_and_mocked_llm_sanitization(monkeypatch):
+    monkeypatch.setattr(rag, "load_dotenv", lambda *args, **kwargs: False)
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("OLLAMA_MODEL", "")
+
+    hi_res = rag.extract_profile_from_text(
+        "मैं मध्य प्रदेश की 28 साल की महिला हूँ, सालाना आय 1.5 लाख है, BPL परिवार से हूँ"
+    )
+    assert hi_res["provider"] == "heuristic"
+    assert hi_res["profile"]["state"] == "Madhya Pradesh"
+    assert hi_res["profile"]["gender"] == "female"
+    assert hi_res["profile"]["age"] == 28
+    assert hi_res["profile"]["annual_income"] == 150000
+    assert hi_res["profile"]["is_bpl"] is True
+
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    with patch(
+        "rag._call_gemini",
+        return_value='```json\n{"age": 22, "occupation": "student", "category": "sc", "gender": "invalid_val"}\n```',
+    ):
+        llm_res = rag.extract_profile_from_text("I am a 22 year old SC student in MP")
+    assert llm_res["provider"] == "gemini"
+    assert llm_res["profile"]["age"] == 22
+    assert llm_res["profile"]["occupation"] == "student"
+    assert llm_res["profile"]["category"] == "sc"
+    assert "gender" not in llm_res["profile"]
+
+
+def test_rag_context_includes_verified_eligible_alternatives(monkeypatch):
+    monkeypatch.setattr(rag, "load_dotenv", lambda *args, **kwargs: False)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    retriever = SchemeRetriever(use_embeddings=False)
+
+    with patch("rag._call_gemini", return_value="Check PM-KISAN instead.") as mock_gem:
+        answer_question(
+            message="Why am I not eligible for Ladli Behna?",
+            lang="en",
+            profile={
+                "gender": "male",
+                "occupation": "farmer",
+                "pays_income_tax": False,
+                "has_bank_account": True,
+            },
+            retriever=retriever,
+        )
+
+    prompt_sent = mock_gem.call_args[0][0]
+    assert "USER'S VERIFIED ELIGIBLE ALTERNATIVE SCHEMES" in prompt_sent
+    assert "pm-kisan" in prompt_sent

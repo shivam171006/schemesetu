@@ -16,7 +16,7 @@ try:
 except ImportError:
     pass
 
-from eligibility import check_scheme, load_schemes
+from eligibility import check_all, check_scheme, load_schemes
 
 logger = logging.getLogger(__name__)
 
@@ -321,6 +321,18 @@ def _build_context(schemes: list[dict], profile: Optional[dict]) -> tuple[str, l
         blocks.append(doc)
         sources.append(source_entry)
 
+    if profile:
+        all_evals = check_all(profile)
+        eligible_alts = [r for r in all_evals if r["status"] == "eligible"]
+        if eligible_alts:
+            alt_lines = "\n".join(
+                f"- {r['name']} (id: {r['id']}): {r['benefits']} [Source: {r['source_url']}]"
+                for r in eligible_alts[:6]
+            )
+            blocks.append(
+                f"USER'S VERIFIED ELIGIBLE ALTERNATIVE SCHEMES (deterministic):\n{alt_lines}"
+            )
+
     return "\n\n---\n\n".join(blocks), sources
 
 
@@ -520,3 +532,282 @@ def answer_question(
         "provider": "retrieval_only",
         "sources": sources,
     }
+
+
+VALID_STATES = [
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+    "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
+    "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
+    "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+    "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+    "Delhi", "Jammu and Kashmir", "Ladakh", "Other UT",
+]
+_STATE_BY_LOWER = {s.lower(): s for s in VALID_STATES}
+_STATE_SYNONYMS = {
+    "madhya pradesh": "Madhya Pradesh",
+    "मध्य प्रदेश": "Madhya Pradesh",
+    "uttar pradesh": "Uttar Pradesh",
+    "उत्तर प्रदेश": "Uttar Pradesh",
+    "bihar": "Bihar",
+    "बिहार": "Bihar",
+    "rajasthan": "Rajasthan",
+    "राजस्थान": "Rajasthan",
+    "maharashtra": "Maharashtra",
+    "महाराष्ट्र": "Maharashtra",
+    "delhi": "Delhi",
+    "दिल्ली": "Delhi",
+    "gujarat": "Gujarat",
+    "गुजरात": "Gujarat",
+    "punjab": "Punjab",
+    "पंजाब": "Punjab",
+    "haryana": "Haryana",
+    "हरियाणा": "Haryana",
+}
+_VALID_GENDERS = {"male", "female", "other"}
+_VALID_EDUCATIONS = {"below 10th", "10th", "12th", "graduate", "post graduate"}
+_VALID_OCCUPATIONS = {
+    "student", "farmer", "worker", "self-employed",
+    "employee", "homemaker", "unemployed", "retired",
+}
+_VALID_CATEGORIES = {"general", "obc", "sc", "st"}
+
+
+def _heuristic_extract_profile(text: str) -> dict[str, Any]:
+    """Extract profile fields deterministically from Hindi, Hinglish, or English text."""
+    low = text.lower()
+    out: dict[str, Any] = {}
+
+    name_match = re.search(
+        r"(?:my name is|i am|mera naam|naam)\s+([a-zA-Z\u0900-\u097F]{2,30})",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if name_match:
+        candidate = name_match.group(1).strip()
+        if candidate.lower() not in {"a", "an", "the", "from", "mp", "up", "male", "female", "farmer", "student"}:
+            out["name"] = candidate
+
+    age_match = (
+        re.search(r"(\d{1,3})\s*(?:saal|sal|year|years|yr|yrs|साल|वर्ष)", low)
+        or re.search(r"(?:age|umar|उम्र)\s*(?:is|hai|:)?\s*(\d{1,3})", low)
+    )
+    if age_match:
+        age_val = int(age_match.group(1))
+        if 0 <= age_val <= 120:
+            out["age"] = age_val
+
+    lakh_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:lakh|lac|लाख)", low)
+    if lakh_match:
+        out["annual_income"] = int(float(lakh_match.group(1)) * 100000)
+    else:
+        inc_match = re.search(
+            r"(?:income|aay|आय|salary)\s*(?:is|hai|:)?\s*(?:rs\.?|inr|₹)?\s*([\d,]{4,9})",
+            low,
+        )
+        if inc_match:
+            out["annual_income"] = int(inc_match.group(1).replace(",", ""))
+
+    ha_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:hectare|hectares|ha|हेक्टेयर)", low)
+    if ha_match:
+        out["land_hectares"] = float(ha_match.group(1))
+    else:
+        acre_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:acre|acres|एकड़)", low)
+        if acre_match:
+            out["land_hectares"] = round(float(acre_match.group(1)) * 0.4047, 2)
+
+    if re.search(r"(?:\bmahila\b|\bwoman\b|\bwomen\b|\bfemale\b|\bladki\b|\bgirl\b|महिला|औरत|लड़की)", low):
+        out["gender"] = "female"
+    elif re.search(r"(?:\bpurush\b|\bman\b|\bmale\b|\bladka\b|\bboy\b|पुरुष|लड़का)", low):
+        out["gender"] = "male"
+
+    for key, proper in {**_STATE_BY_LOWER, **_STATE_SYNONYMS}.items():
+        if key in low:
+            out["state"] = proper
+            break
+    if "state" not in out:
+        if re.search(r"\bmp\b|\bm\.p\.\b", low):
+            out["state"] = "Madhya Pradesh"
+        elif re.search(r"\bup\b|\bu\.p\.\b", low):
+            out["state"] = "Uttar Pradesh"
+
+    if re.search(r"(?:\bkisan\b|\bfarmer\b|किसान)", low):
+        out["occupation"] = "farmer"
+    elif re.search(r"(?:\bstudent\b|\bvidyarthi\b|\bchhatra\b|छात्र|विद्यार्थी)", low):
+        out["occupation"] = "student"
+    elif re.search(r"(?:\bmazdoor\b|\bworker\b|\bshramik\b|\blabour|\blabor|मजदूर|मज़दूर|श्रमिक|कामगार)", low):
+        out["occupation"] = "worker"
+    elif re.search(r"(?:self[- ]employed|\bbusiness\b|\bvyapari\b|व्यापारी|स्वरोज़गार)", low):
+        out["occupation"] = "self-employed"
+    elif re.search(r"(?:\bemployee\b|\bnaukri\b|नौकरी)", low):
+        out["occupation"] = "employee"
+    elif re.search(r"(?:\bhomemaker\b|\bhousewife\b|\bgrihini\b|गृहिणी)", low):
+        out["occupation"] = "homemaker"
+    elif re.search(r"(?:\bunemployed\b|\bberozgar\b|बेरोजगार|बेरोज़गार)", low):
+        out["occupation"] = "unemployed"
+    elif re.search(r"(?:\bretired\b|सेवानिवृत्त|रिटायर्ड)", low):
+        out["occupation"] = "retired"
+
+    if re.search(r"(?:post[- ]?graduate|\bpg\b|master|स्नातकोत्तर)", low):
+        out["education"] = "post graduate"
+    elif re.search(r"(?:\bgraduate\b|graduation|b\.?tech|b\.?a\b|b\.?sc|b\.?com|स्नातक)", low):
+        out["education"] = "graduate"
+    elif re.search(r"(?:12th|12वीं|barahvin|higher secondary)", low):
+        out["education"] = "12th"
+    elif re.search(r"(?:10th|10वीं|dasvin|matric)", low):
+        out["education"] = "10th"
+    elif re.search(r"(?:below 10th|8th|5th)", low):
+        out["education"] = "below 10th"
+
+    if re.search(r"(?:\bsc\b|scheduled caste|अनुसूचित जाति)", low):
+        out["category"] = "sc"
+    elif re.search(r"(?:\bst\b|scheduled tribe|अनुसूचित जनजाति)", low):
+        out["category"] = "st"
+    elif re.search(r"(?:\bobc\b|ओबीसी)", low):
+        out["category"] = "obc"
+    elif re.search(r"(?:\bgeneral\b|सामान्य)", low):
+        out["category"] = "general"
+
+    if re.search(
+        r"(?:tax\s+nahi|income\s+tax\s+nahi|no\s+(?:income\s+)?tax|don'?t\s+pay\s+(?:income\s+)?tax|do\s+not\s+pay\s+(?:income\s+)?tax|not\s+(?:a\s+)?taxpayer|टैक्स\s+नहीं)",
+        low,
+    ):
+        out["pays_income_tax"] = False
+    elif re.search(r"(?:pay\s+(?:income\s+)?tax|taxpayer|tax\s+bharta|टैक्स\s+भरता)", low):
+        out["pays_income_tax"] = True
+
+    if re.search(
+        r"(?:no\s+bank\s+(?:account|khata)|bank\s+(?:account|khata)\s+nahi|बैंक\s+(?:खाता|अकाउंट)\s+नहीं|खाता\s+नहीं)",
+        low,
+    ):
+        out["has_bank_account"] = False
+    elif re.search(r"(?:bank\s+account|bank\s+khata|khata\s+hai|बैंक\s+खाता|बैंक\s+में\s+खाता)", low):
+        out["has_bank_account"] = True
+
+    if re.search(r"(?:not\s+bpl|bpl\s+nahi|गरीबी\s+रेखा\s+से\s+ऊपर)", low):
+        out["is_bpl"] = False
+    elif re.search(r"(?:\bbpl\b|गरीबी\s+रेखा\s+से\s+नीचे)", low):
+        out["is_bpl"] = True
+
+    if re.search(r"(?:asangathit|unorganised|unorganized|दिहाड़ी|रेहड़ी|असंगठित)", low):
+        out["is_unorganised_worker"] = True
+
+    if re.search(
+        r"(?:(?:epfo|esic|nps)(?:\s+member)?\s+nahi|not\s+(?:an?\s+)?(?:epfo|esic|nps)|no\s+(?:epfo|esic|nps)|member\s+nahi)",
+        low,
+    ):
+        out["is_epfo_esic_nps_member"] = False
+    elif re.search(r"(?:\bepfo\b|\besic\b|\bnps\b)", low):
+        out["is_epfo_esic_nps_member"] = True
+
+    if re.search(r"(?:divyang|disabled|disability|handicap|दिव्यांग|विकलांग)", low):
+        out["has_disability"] = True
+
+    return out
+
+
+def _sanitize_extracted_profile(raw: dict[str, Any]) -> dict[str, Any]:
+    clean: dict[str, Any] = {}
+    if isinstance(raw.get("name"), str) and raw["name"].strip():
+        clean["name"] = raw["name"].strip()[:80]
+    if isinstance(raw.get("age"), (int, float)) and not isinstance(raw.get("age"), bool):
+        age = int(raw["age"])
+        if 0 <= age <= 120:
+            clean["age"] = age
+    if isinstance(raw.get("annual_income"), (int, float)) and not isinstance(raw.get("annual_income"), bool):
+        inc = int(raw["annual_income"])
+        if inc >= 0:
+            clean["annual_income"] = inc
+    if isinstance(raw.get("land_hectares"), (int, float)) and not isinstance(raw.get("land_hectares"), bool):
+        land = float(raw["land_hectares"])
+        if land >= 0:
+            clean["land_hectares"] = round(land, 2)
+
+    for key, allowed in [
+        ("gender", _VALID_GENDERS),
+        ("education", _VALID_EDUCATIONS),
+        ("occupation", _VALID_OCCUPATIONS),
+        ("category", _VALID_CATEGORIES),
+    ]:
+        val = raw.get(key)
+        if isinstance(val, str) and val.strip().lower() in allowed:
+            clean[key] = val.strip().lower()
+
+    state_val = raw.get("state")
+    if isinstance(state_val, str):
+        mapped = _STATE_BY_LOWER.get(state_val.strip().lower())
+        if mapped:
+            clean["state"] = mapped
+
+    for bfield in [
+        "pays_income_tax",
+        "has_bank_account",
+        "is_unorganised_worker",
+        "is_epfo_esic_nps_member",
+        "is_bpl",
+        "has_disability",
+    ]:
+        if isinstance(raw.get(bfield), bool):
+            clean[bfield] = raw[bfield]
+
+    return clean
+
+
+def extract_profile_from_text(text: str) -> dict[str, Any]:
+    """Extract structured SchemeSetu profile fields from natural Hindi/Hinglish/English text."""
+    heuristic = _sanitize_extracted_profile(_heuristic_extract_profile(text))
+    provider = get_active_provider()
+
+    if provider == "retrieval_only":
+        return {
+            "profile": heuristic,
+            "extracted_fields": list(heuristic.keys()),
+            "provider": "heuristic",
+        }
+
+    system = (
+        "Extract Indian citizen profile fields as STRICT JSON ONLY (no markdown, no explanation). "
+        "Include ONLY keys clearly stated in the text.\n"
+        "Allowed keys and values:\n"
+        "- name (string)\n"
+        "- age (integer 0-120)\n"
+        "- gender: male | female | other\n"
+        f"- state: one of {', '.join(VALID_STATES)}\n"
+        "- education: below 10th | 10th | 12th | graduate | post graduate\n"
+        "- occupation: student | farmer | worker | self-employed | employee | homemaker | unemployed | retired\n"
+        "- annual_income (integer rupees per year, convert lakh to rupees)\n"
+        "- category: general | obc | sc | st\n"
+        "- land_hectares (number)\n"
+        "- pays_income_tax (boolean)\n"
+        "- has_bank_account (boolean)\n"
+        "- is_unorganised_worker (boolean)\n"
+        "- is_epfo_esic_nps_member (boolean)\n"
+        "- is_bpl (boolean)\n"
+        "- has_disability (boolean)"
+    )
+
+    try:
+        if provider == "gemini":
+            raw_text = _call_gemini(text, system, [])
+        elif provider == "groq":
+            raw_text = _call_groq(text, system, [])
+        else:
+            raw_text = _call_ollama(text, system, [])
+
+        cleaned_json = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE)
+        parsed = json.loads(cleaned_json)
+        if not isinstance(parsed, dict):
+            parsed = {}
+        llm_profile = _sanitize_extracted_profile(parsed)
+        merged = {**heuristic, **llm_profile}
+        return {
+            "profile": merged,
+            "extracted_fields": list(merged.keys()),
+            "provider": provider,
+        }
+    except Exception as exc:
+        logger.warning("Profile extraction via %s failed: %s", provider, exc)
+        return {
+            "profile": heuristic,
+            "extracted_fields": list(heuristic.keys()),
+            "provider": "heuristic",
+        }

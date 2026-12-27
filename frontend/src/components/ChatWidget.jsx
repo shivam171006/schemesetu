@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { getChatHistory, getChatStatus, sendChatMessage } from "../api";
 import { useLang } from "../LanguageContext";
+import { useVoiceInput } from "../useVoiceInput";
 
 const STATUS_BADGE = {
   eligible: { key: "results.eligible", cls: "bg-green-100 text-indgreen" },
@@ -8,57 +9,27 @@ const STATUS_BADGE = {
   not_eligible: { key: "results.notEligible", cls: "bg-gray-100 text-gray-600" },
 };
 
-export default function ChatWidget({ profile, user, onOpenScheme }) {
+export default function ChatWidget({ ref, profile, user, onOpenScheme }) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
   const [provider, setProvider] = useState("retrieval_only");
-  const [listening, setListening] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState(null);
-  const recognitionRef = useRef(null);
   const bottomRef = useRef(null);
 
-  const SpeechRecognitionAPI =
-    typeof window !== "undefined"
-      ? window.SpeechRecognition || window.webkitSpeechRecognition
-      : null;
+  const voice = useVoiceInput(lang, (transcript) => {
+    setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+  });
 
   useEffect(() => {
     return () => {
-      recognitionRef.current?.stop?.();
       if (typeof window !== "undefined" && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
     };
   }, []);
-
-  const toggleMic = () => {
-    if (!SpeechRecognitionAPI) return;
-    if (listening) {
-      recognitionRef.current?.stop?.();
-      setListening(false);
-      return;
-    }
-
-    const rec = new SpeechRecognitionAPI();
-    rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript || "";
-      if (transcript) {
-        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-      }
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-
-    recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
-  };
 
   const toggleSpeak = (idx, content) => {
     if (typeof window === "undefined" || !window.speechSynthesis) return;
@@ -164,6 +135,13 @@ export default function ChatWidget({ profile, user, onOpenScheme }) {
     e.preventDefault();
     sendText(input);
   };
+
+  useImperativeHandle(ref, () => ({
+    ask(promptText) {
+      setOpen(true);
+      sendText(promptText);
+    },
+  }));
 
   const suggestions = t("chat.suggestions") || [];
   const hasProfile = profile && Object.keys(profile).length > 0;
@@ -292,26 +270,26 @@ export default function ChatWidget({ profile, user, onOpenScheme }) {
             onSubmit={handleSubmit}
             className="flex items-center gap-2 border-t border-gray-200 bg-white p-2.5"
           >
-            {SpeechRecognitionAPI && (
+            {voice.supported && (
               <button
                 type="button"
-                onClick={toggleMic}
+                onClick={voice.toggle}
                 title={t("voice.micTitle")}
                 aria-label={t("voice.micTitle")}
                 className={`rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
-                  listening
+                  voice.listening
                     ? "animate-pulse border-red-400 bg-red-50 text-red-600"
                     : "border-gray-300 bg-gray-50 text-navy hover:bg-gray-100"
                 }`}
               >
-                {listening ? "🎙️" : "🎤"}
+                {voice.listening ? "🎙️" : "🎤"}
               </button>
             )}
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={listening ? t("voice.listening") : t("chat.placeholder")}
+              placeholder={voice.listening ? t("voice.listening") : t("chat.placeholder")}
               disabled={sending}
               className="flex-1 rounded-xl border border-gray-300 px-3 py-2 text-xs text-gray-800 outline-none focus:border-navy"
             />

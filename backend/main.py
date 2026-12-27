@@ -20,7 +20,7 @@ from auth import (
 )
 from database import ChatLog, Feedback, User, get_db, init_db, sync_schemes_to_db
 from eligibility import check_all, load_schemes, save_schemes
-from rag import answer_question, get_active_provider
+from rag import answer_question, extract_profile_from_text, get_active_provider
 from validate_schemes import validate_scheme
 
 
@@ -203,6 +203,18 @@ def check_eligibility(
         db.add(current_user)
         db.commit()
     return check_all(normalize(profile))
+
+
+class ExtractProfileRequest(BaseModel):
+    text: str = Field(..., min_length=3, max_length=1500)
+
+
+@app.post("/profile/extract")
+def extract_profile(payload: ExtractProfileRequest):
+    cleaned = payload.text.strip()
+    if len(cleaned) < 3:
+        raise HTTPException(status_code=422, detail="Please enter a short description")
+    return extract_profile_from_text(cleaned)
 
 
 @app.get("/chat/status")

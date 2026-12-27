@@ -231,6 +231,22 @@ export const translations = {
       steps: "How to Apply",
       source: "Official Portal ↗",
     },
+    smartFill: {
+      title: "Quick Voice / Text Auto-Fill",
+      hint: "Describe yourself in Hindi, Hinglish, or English and fill the form in one click.",
+      placeholder: "e.g. I am a 35 year old farmer in MP with 1.5 hectare land and a bank account...",
+      button: "Auto-Fill Form",
+      loading: "Extracting...",
+      filled: "fields auto-filled! Review or click Next.",
+      noneFound: "Could not detect profile fields. Try adding age, state, or occupation.",
+      error: "Auto-fill failed. Check if the backend is running.",
+    },
+    coach: {
+      button: "AI Coach",
+      askNotEligible: "Why am I not eligible for {name}, and which alternative schemes match me?",
+      askMoreInfo: "What details do I need to fill for {name}, and what are its benefits?",
+      askEligible: "How do I apply for {name} step-by-step and what documents do I need?",
+    },
   },
 
   hi: {
@@ -464,6 +480,22 @@ export const translations = {
       rules: "पात्रता की शर्तें",
       steps: "आवेदन प्रक्रिया",
       source: "आधिकारिक पोर्टल ↗",
+    },
+    smartFill: {
+      title: "बोलकर या लिखकर फॉर्म अपने आप भरें",
+      hint: "अपने बारे में 1 लाइन बोलें या लिखें — फ़ील्ड्स अपने आप भर जाएँगे।",
+      placeholder: "जैसे: मैं MP का 35 साल का किसान हूँ, 1.5 हेक्टेयर ज़मीन है, बैंक खाता है और टैक्स नहीं भरता...",
+      button: "अपने आप भरें",
+      loading: "समझ रहा हूँ...",
+      filled: "जानकारी भर दी गई! नीचे जाँचें या आगे बढ़ें।",
+      noneFound: "कोई प्रोफ़ाइल जानकारी नहीं मिली। उम्र, राज्य या पेशा लिखकर देखें।",
+      error: "ऑटो-फ़िल नहीं हो पाया। क्या बैकएंड चल रहा है?",
+    },
+    coach: {
+      button: "AI से समझें",
+      askNotEligible: "मैं {name} के लिए पात्र क्यों नहीं हूँ और मेरे लिए कौन सी दूसरी योजनाएँ सही हैं?",
+      askMoreInfo: "{name} की पात्रता जानने के लिए मुझे क्या जानकारी भरनी होगी और इसके क्या लाभ हैं?",
+      askEligible: "{name} में आवेदन करने की पूरी प्रक्रिया और ज़रूरी दस्तावेज़ बताइए।",
     },
   },
 };

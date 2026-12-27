@@ -17,7 +17,7 @@ function Section({ title, children }) {
   );
 }
 
-export default function SchemeDetail({ schemeId, result, onBack }) {
+export default function SchemeDetail({ schemeId, result, onBack, onAskCoach }) {
   const { t } = useLang();
   const [scheme, setScheme] = useState(null);
   const [error, setError] = useState(false);
@@ -87,13 +87,24 @@ export default function SchemeDetail({ schemeId, result, onBack }) {
         </button>
 
         {scheme && (
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="rounded-xl bg-saffron px-4 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-saffron-dark"
-          >
-            📄 {t("pdf.download")}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {onAskCoach && (
+              <button
+                type="button"
+                onClick={() => onAskCoach(scheme, result?.status || "eligible")}
+                className="rounded-xl border border-indgreen bg-green-50 px-4 py-2 text-sm font-bold text-indgreen transition hover:bg-indgreen hover:text-white"
+              >
+                🤖 {t("coach.button")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="rounded-xl bg-saffron px-4 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-saffron-dark"
+            >
+              📄 {t("pdf.download")}
+            </button>
+          </div>
         )}
       </div>
 

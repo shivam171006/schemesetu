@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { extractProfileFromText } from "../api";
 import { useLang } from "../LanguageContext";
+import { useVoiceInput } from "../useVoiceInput";
 
 const STATES = [
   "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
@@ -127,9 +129,9 @@ function Stepper({ step, labels }) {
   );
 }
 
-function profileToForm(savedProfile) {
-  if (!savedProfile) return INITIAL;
-  const next = { ...INITIAL };
+function profileToForm(savedProfile, base = INITIAL) {
+  if (!savedProfile) return base;
+  const next = { ...base };
   for (const key of Object.keys(INITIAL)) {
     const val = savedProfile[key];
     if (val === undefined || val === null) continue;
@@ -143,9 +145,37 @@ function profileToForm(savedProfile) {
 }
 
 export default function ProfileForm({ onSubmit, loading, savedProfile }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [form, setForm] = useState(() => profileToForm(savedProfile));
   const [step, setStep] = useState(1);
+  const [smartText, setSmartText] = useState("");
+  const [extracting, setExtracting] = useState(false);
+  const [smartMsg, setSmartMsg] = useState(null);
+
+  const smartVoice = useVoiceInput(lang, (transcript) => {
+    setSmartText((prev) => (prev ? `${prev} ${transcript}` : transcript));
+  });
+
+  const handleSmartFill = async () => {
+    const text = smartText.trim();
+    if (text.length < 3 || extracting) return;
+    setExtracting(true);
+    setSmartMsg(null);
+    try {
+      const res = await extractProfileFromText(text);
+      const count = res.extracted_fields?.length || 0;
+      if (count === 0) {
+        setSmartMsg({ ok: false, text: t("smartFill.noneFound") });
+      } else {
+        setForm((prev) => profileToForm(res.profile, prev));
+        setSmartMsg({ ok: true, text: `✓ ${count} ${t("smartFill.filled")}` });
+      }
+    } catch {
+      setSmartMsg({ ok: false, text: t("smartFill.error") });
+    } finally {
+      setExtracting(false);
+    }
+  };
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const setValue = (key) => (value) => setForm({ ...form, [key]: value });
@@ -180,6 +210,57 @@ export default function ProfileForm({ onSubmit, loading, savedProfile }) {
       <div className="mb-6">
         <h2 className="text-xl font-bold text-navy">{t("form.title")}</h2>
         <p className="text-sm text-gray-500">{t("form.hint")}</p>
+      </div>
+
+      <div className="mb-6 rounded-2xl border border-saffron/30 bg-cream p-4">
+        <p className="text-xs font-bold text-navy">✨ {t("smartFill.title")}</p>
+        <p className="mt-0.5 text-[11px] text-gray-600">{t("smartFill.hint")}</p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {smartVoice.supported && (
+            <button
+              type="button"
+              onClick={smartVoice.toggle}
+              title={t("voice.micTitle")}
+              className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                smartVoice.listening
+                  ? "animate-pulse border-red-400 bg-red-50 text-red-600"
+                  : "border-gray-300 bg-white text-navy hover:bg-gray-50"
+              }`}
+            >
+              {smartVoice.listening ? "🎙️" : "🎤"}
+            </button>
+          )}
+          <input
+            type="text"
+            value={smartText}
+            onChange={(e) => setSmartText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleSmartFill();
+              }
+            }}
+            placeholder={smartVoice.listening ? t("voice.listening") : t("smartFill.placeholder")}
+            className="min-w-[200px] flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 focus:border-navy focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={extracting || smartText.trim().length < 3}
+            onClick={handleSmartFill}
+            className="rounded-xl bg-navy px-4 py-2 text-xs font-bold text-white transition hover:bg-navy-dark disabled:opacity-50"
+          >
+            {extracting ? t("smartFill.loading") : t("smartFill.button")}
+          </button>
+        </div>
+        {smartMsg && (
+          <p
+            className={`mt-2 text-xs font-medium ${
+              smartMsg.ok ? "text-indgreen" : "text-saffron-dark"
+            }`}
+          >
+            {smartMsg.text}
+          </p>
+        )}
       </div>
 
       <Stepper step={step} labels={t("form.steps")} />

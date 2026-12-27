@@ -69,6 +69,15 @@ export async function checkEligibility(profile) {
   return parseJsonOrThrow(response);
 }
 
+export async function extractProfileFromText(text) {
+  const response = await fetch(`${API_URL}/profile/extract`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  return parseJsonOrThrow(response);
+}
+
 export async function getSchemes() {
   const response = await fetch(`${API_URL}/schemes`);
   return parseJsonOrThrow(response);

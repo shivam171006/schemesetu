@@ -48,6 +48,7 @@ export default function App() {
   const [filter, setFilter] = useState("all");
   const [hash, setHash] = useState(window.location.hash);
   const resultsRef = useRef(null);
+  const chatRef = useRef(null);
 
   const selectedId = getSelectedId(hash);
   const isAdminView = hash === "#/admin" && user?.role === "admin";
@@ -94,6 +95,17 @@ export default function App() {
       if (prev.length >= 3) return prev;
       return [...prev, id];
     });
+  };
+
+  const askAiCoach = (scheme, status) => {
+    const templateKey =
+      status === "not_eligible"
+        ? "coach.askNotEligible"
+        : status === "more_info_required"
+          ? "coach.askMoreInfo"
+          : "coach.askEligible";
+    const prompt = t(templateKey).replace("{name}", scheme.name);
+    chatRef.current?.ask(prompt);
   };
 
   const handleSubmit = async (profile) => {
@@ -217,7 +229,12 @@ export default function App() {
         ) : (
           <>
             {selectedId && (
-              <SchemeDetail schemeId={selectedId} result={selectedResult} onBack={closeScheme} />
+              <SchemeDetail
+                schemeId={selectedId}
+                result={selectedResult}
+                onBack={closeScheme}
+                onAskCoach={askAiCoach}
+              />
             )}
 
             <div className={selectedId ? "hidden" : "space-y-8"}>
@@ -310,6 +327,7 @@ export default function App() {
                     key={scheme.id}
                     scheme={scheme}
                     onOpen={openScheme}
+                    onAskCoach={askAiCoach}
                     isCompared={compareIds.includes(scheme.id)}
                     compareDisabled={compareIds.length >= 3}
                     onToggleCompare={toggleCompare}
@@ -328,6 +346,7 @@ export default function App() {
       </footer>
 
       <ChatWidget
+        ref={chatRef}
         key={user?.id || "guest"}
         profile={lastProfile}
         user={user}

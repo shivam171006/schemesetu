@@ -24,6 +24,7 @@ const STATUS = {
 export default function SchemeCard({
   scheme,
   onOpen,
+  onAskCoach,
   isCompared = false,
   compareDisabled = false,
   onToggleCompare,
@@ -117,6 +118,15 @@ export default function SchemeCard({
         >
           {t("results.viewDetails")}
         </button>
+        {onAskCoach && (
+          <button
+            type="button"
+            onClick={() => onAskCoach(scheme, scheme.status)}
+            className="rounded-xl border border-indgreen/50 bg-green-50 px-3.5 py-2 text-xs font-bold text-indgreen transition hover:bg-indgreen hover:text-white"
+          >
+            🤖 {t("coach.button")}
+          </button>
+        )}
         {onToggleCompare && (
           <button
             type="button"
