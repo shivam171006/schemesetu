@@ -172,3 +172,16 @@ python eval/run_eval.py
 ## Presentation
 
 - Updated slide deck: [docs/SchemeSetu_Presentation.pptx](docs/SchemeSetu_Presentation.pptx)
+
+---
+
+## Deployment (Vercel + Render)
+
+- **Backend (Render Web Service — Free Tier):**
+  - Uses [render.yaml](render.yaml) and lightweight [backend/requirements-prod.txt](backend/requirements-prod.txt) (omits `chromadb` / `sentence-transformers` so it fits within 512 MB RAM using lexical + alias hybrid RAG + LLM).
+  - Keep **Root Directory** at the repo root (so `../data/schemes.json` resolves properly).
+  - Set env vars: `CORS_ORIGINS` (your Vercel URL, no trailing slash), `ADMIN_PASSWORD`, and optional `GEMINI_API_KEY` or `GROQ_API_KEY`.
+  - Note: SQLite resets on free-tier restarts/redeploys; attach PostgreSQL (`DATABASE_URL`) for durable production storage.
+- **Frontend (Vercel):**
+  - Set **Root Directory** to `frontend` (uses [frontend/vercel.json](frontend/vercel.json)).
+  - Set env var `VITE_API_URL` to your Render backend URL (e.g., `https://schemesetu-api.onrender.com`).

@@ -266,7 +266,11 @@ class SchemeRetriever:
         return lexical_positive[:top_k] if lexical_positive else [s for _, s in lexical_scored[:top_k]]
 
 
-_retriever = SchemeRetriever()
+def _embeddings_enabled() -> bool:
+    return os.getenv("USE_EMBEDDINGS", "true").strip().lower() not in {"0", "false", "no", "off"}
+
+
+_retriever = SchemeRetriever(use_embeddings=_embeddings_enabled())
 
 
 def get_active_provider() -> str:

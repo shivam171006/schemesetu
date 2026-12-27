@@ -2,6 +2,7 @@ from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import date
 import json
+import os
 from typing import Any, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -32,9 +33,15 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="SchemeSetu API", lifespan=lifespan)
 
+def _get_cors_origins() -> list[str]:
+    raw = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+    origins = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+    return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_get_cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )
