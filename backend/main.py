@@ -22,6 +22,8 @@ from auth import (
 from database import ChatLog, Feedback, User, get_db, init_db, sync_schemes_to_db
 from eligibility import check_all, load_schemes, save_schemes
 from rag import answer_question, extract_profile_from_text, get_active_provider
+from rate_limit import rate_limit
+from scam_checker import check_message_or_url
 from validate_schemes import validate_scheme
 
 
@@ -123,7 +125,7 @@ def home():
     return {"message": "SchemeSetu API chal raha hai"}
 
 
-@app.post("/register", status_code=status.HTTP_201_CREATED)
+@app.post("/register", status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit("register", 8, 60))])
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
     if "@" not in email or "." not in email.split("@")[-1]:
@@ -151,7 +153,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     }
 
 
-@app.post("/login")
+@app.post("/login", dependencies=[Depends(rate_limit("login", 12, 60))])
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
@@ -216,12 +218,24 @@ class ExtractProfileRequest(BaseModel):
     text: str = Field(..., min_length=3, max_length=1500)
 
 
-@app.post("/profile/extract")
+class ScamCheckRequest(BaseModel):
+    text: str = Field(..., min_length=3, max_length=2500)
+
+
+@app.post("/profile/extract", dependencies=[Depends(rate_limit("extract", 20, 60))])
 def extract_profile(payload: ExtractProfileRequest):
     cleaned = payload.text.strip()
     if len(cleaned) < 3:
         raise HTTPException(status_code=422, detail="Please enter a short description")
     return extract_profile_from_text(cleaned)
+
+
+@app.post("/check-scam", dependencies=[Depends(rate_limit("scam", 30, 60))])
+def check_scam(payload: ScamCheckRequest):
+    cleaned = payload.text.strip()
+    if len(cleaned) < 3:
+        raise HTTPException(status_code=422, detail="Please paste a link or message to check")
+    return check_message_or_url(cleaned)
 
 
 @app.get("/chat/status")
@@ -258,7 +272,7 @@ def chat_history(
     ]
 
 
-@app.post("/chat")
+@app.post("/chat", dependencies=[Depends(rate_limit("chat", 25, 60))])
 def chat(
     request: ChatRequest,
     current_user: Optional[User] = Depends(get_current_user_optional),

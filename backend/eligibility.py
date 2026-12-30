@@ -55,6 +55,8 @@ def check_scheme(scheme, profile):
     else:
         status = "eligible"
 
+    near_miss = status == "not_eligible" and len(failed) == 1 and len(missing) == 0
+
     return {
         "id": scheme["id"],
         "name": scheme["name"],
@@ -62,6 +64,7 @@ def check_scheme(scheme, profile):
         "benefits": scheme["benefits"],
         "status": status,
         "match_percent": match_percent,
+        "near_miss": near_miss,
         "passed_rules": passed,
         "failed_rules": failed,
         "missing_fields": sorted(set(missing)),

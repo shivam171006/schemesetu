@@ -1,13 +1,34 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { checkEligibility, getAuthToken, getMe, setAuthToken } from "./api";
 import { useLang } from "./LanguageContext";
 import AdminDashboard from "./components/AdminDashboard";
 import AuthModal from "./components/AuthModal";
+import BrowseSchemes from "./components/BrowseSchemes";
 import CompareModal from "./components/CompareModal";
+import DocumentTracker from "./components/DocumentTracker";
 import ProfileForm from "./components/ProfileForm";
+import ScamChecker from "./components/ScamChecker";
 import SchemeCard from "./components/SchemeCard";
 import SchemeDetail from "./components/SchemeDetail";
 import ChatWidget from "./components/ChatWidget";
+import WhatIfSimulator from "./components/WhatIfSimulator";
+import {
+  buildShareText,
+  getRequiredDocKeys,
+  getSchemeDocReadiness,
+} from "./utils/schemeRules";
+
+const DOCS_STORAGE_KEY = "schemesetu_ready_docs";
+
+function loadReadyDocs() {
+  try {
+    const raw = localStorage.getItem(DOCS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 const STATS = [
   {
@@ -46,12 +67,36 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [showWhatIf, setShowWhatIf] = useState(false);
+  const [showDocTracker, setShowDocTracker] = useState(false);
+  const [readyDocKeys, setReadyDocKeys] = useState(loadReadyDocs);
+  const [copied, setCopied] = useState(false);
+  const [printMaster, setPrintMaster] = useState(false);
   const [hash, setHash] = useState(window.location.hash);
   const resultsRef = useRef(null);
   const chatRef = useRef(null);
 
   const selectedId = getSelectedId(hash);
   const isAdminView = hash === "#/admin" && user?.role === "admin";
+  const isBrowseView = hash === "#/browse";
+  const isScamView = hash === "#/scam-check";
+  const isHomeView = !isAdminView && !isBrowseView && !isScamView && !selectedId;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DOCS_STORAGE_KEY, JSON.stringify(readyDocKeys));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [readyDocKeys]);
+
+  useEffect(() => {
+    const onAfterPrint = () => setPrintMaster(false);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => window.removeEventListener("afterprint", onAfterPrint);
+  }, []);
 
   useEffect(() => {
     if (!getAuthToken()) return;
@@ -89,6 +134,37 @@ export default function App() {
     window.location.hash = "";
   };
 
+  const navigate = (routeHash) => {
+    window.location.hash = routeHash;
+  };
+
+  const toggleDocReady = (key) => {
+    setReadyDocKeys((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  };
+
+  const handlePrintMaster = () => {
+    setPrintMaster(true);
+    setTimeout(() => window.print(), 60);
+  };
+
+  const handleCopySummary = async () => {
+    const text = buildShareText(results, lang);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // fallback silently
+    }
+  };
+
+  const handleWhatsAppShare = () => {
+    const text = buildShareText(results, lang);
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  };
+
   const toggleCompare = (id) => {
     setCompareIds((prev) => {
       if (prev.includes(id)) return prev.filter((item) => item !== id);
@@ -117,6 +193,8 @@ export default function App() {
       setUser((prev) => (prev ? { ...prev, profile } : prev));
       setResults(data);
       setFilter("all");
+      setSearchQuery("");
+      setCategoryFilter("all");
     } catch (err) {
       setError(t("results.error"));
     } finally {
@@ -126,8 +204,39 @@ export default function App() {
 
   const count = (key) => (results ? results.filter((r) => r.status === key).length : 0);
 
+  const readyDocSet = useMemo(() => new Set(readyDocKeys), [readyDocKeys]);
+
+  const eligibleResults = useMemo(
+    () => (results ? results.filter((r) => r.status === "eligible") : []),
+    [results]
+  );
+
+  const masterDocs = useMemo(() => {
+    const map = new Map();
+    for (const s of eligibleResults) {
+      for (const d of getRequiredDocKeys(s)) {
+        if (!map.has(d.key)) map.set(d.key, d);
+      }
+    }
+    return Array.from(map.values());
+  }, [eligibleResults]);
+
+  const resultCategories = useMemo(
+    () => (results ? Array.from(new Set(results.map((r) => r.category))).sort() : []),
+    [results]
+  );
+
   const visible = results
-    ? results.filter((r) => filter === "all" || r.status === filter)
+    ? results.filter((r) => {
+        if (filter !== "all" && r.status !== filter) return false;
+        if (categoryFilter !== "all" && r.category !== categoryFilter) return false;
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return true;
+        return [r.name, r.benefits, r.category, ...(r.documents || [])]
+          .join(" ")
+          .toLowerCase()
+          .includes(q);
+      })
     : [];
 
   const selectedResult = results ? results.find((r) => r.id === selectedId) : null;
@@ -223,21 +332,124 @@ export default function App() {
         </div>
       </header>
 
+      <nav className="border-b border-navy/10 bg-white shadow-xs print:hidden">
+        <div className="mx-auto flex max-w-3xl flex-wrap gap-2 px-4 py-2.5">
+          {[
+            { label: t("nav.check"), active: isHomeView, target: "" },
+            { label: `📚 ${t("nav.browse")}`, active: isBrowseView, target: "/browse" },
+            { label: `🛡️ ${t("nav.scam")}`, active: isScamView, target: "/scam-check" },
+          ].map((item) => (
+            <button
+              key={item.target || "home"}
+              type="button"
+              onClick={() => navigate(item.target)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                item.active
+                  ? "bg-navy text-white shadow-xs"
+                  : "bg-cream text-navy hover:bg-saffron/15"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
       <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 print:py-2">
+        {printMaster && (
+          <section className="hidden space-y-4 print:block">
+            <div className="border-b-2 border-navy pb-3">
+              <h1 className="text-xl font-bold text-navy">
+                {t("appTitle")} — {t("docs.masterTitle")}
+              </h1>
+              <p className="text-xs text-gray-500">{t("pdf.printedOn")}</p>
+            </div>
+            <div>
+              <h2 className="mb-2 text-sm font-bold text-navy">
+                {t("detail.documents")} ({masterDocs.length})
+              </h2>
+              <ul className="space-y-1 text-sm text-gray-800">
+                {masterDocs.map((d) => (
+                  <li key={d.key}>
+                    {readyDocSet.has(d.key) ? "☑" : "☐"} {lang === "hi" ? d.hi : d.en}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h2 className="mb-2 text-sm font-bold text-navy">
+                {t("results.eligible")} ({eligibleResults.length})
+              </h2>
+              <ol className="ml-5 list-decimal space-y-2 text-xs text-gray-800">
+                {eligibleResults.map((s) => (
+                  <li key={s.id}>
+                    <p className="font-bold text-navy">{s.name}</p>
+                    <p>{s.benefits}</p>
+                    <p className="text-gray-600">{s.source_url}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        )}
+
         {isAdminView ? (
           <AdminDashboard onBack={closeScheme} />
+        ) : isBrowseView ? (
+          <div className={printMaster ? "print:hidden" : ""}>
+            {compareIds.length > 0 && (
+              <div className="sticky top-3 z-30 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-saffron/50 bg-white px-4 py-3 shadow-md">
+                <div className="text-xs font-semibold text-navy">
+                  {compareIds.length} {t("compare.selected")}
+                  {compareIds.length < 2 && (
+                    <span className="ml-2 font-normal text-gray-500">
+                      ({t("compare.hint")})
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCompareIds([])}
+                    className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                  >
+                    {t("compare.clear")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={compareIds.length < 2}
+                    onClick={() => setShowCompare(true)}
+                    className="rounded-lg bg-saffron px-3.5 py-1.5 text-xs font-bold text-white hover:bg-saffron-dark disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {t("compare.action")} ({compareIds.length})
+                  </button>
+                </div>
+              </div>
+            )}
+            <BrowseSchemes
+              onBack={closeScheme}
+              onOpenScheme={openScheme}
+              onAskCoach={askAiCoach}
+              compareIds={compareIds}
+              onToggleCompare={toggleCompare}
+            />
+          </div>
+        ) : isScamView ? (
+          <ScamChecker onBack={closeScheme} onOpenScheme={openScheme} />
         ) : (
           <>
             {selectedId && (
-              <SchemeDetail
-                schemeId={selectedId}
-                result={selectedResult}
-                onBack={closeScheme}
-                onAskCoach={askAiCoach}
-              />
+              <div className={printMaster ? "print:hidden" : ""}>
+                <SchemeDetail
+                  schemeId={selectedId}
+                  result={selectedResult}
+                  onBack={closeScheme}
+                  onAskCoach={askAiCoach}
+                />
+              </div>
             )}
 
-            <div className={selectedId ? "hidden" : "space-y-8"}>
+            <div className={selectedId ? "hidden" : printMaster ? "space-y-8 print:hidden" : "space-y-8"}>
           {user && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-xs font-medium text-indgreen">
               <span>✓ {t("auth.savedBanner")}</span>
@@ -289,6 +501,101 @@ export default function App() {
                 {filter === "all" ? t("results.filterOff") : t("results.filterOn")}
               </p>
 
+              <div className="flex flex-wrap gap-2 print:hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowWhatIf((prev) => !prev)}
+                  className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                    showWhatIf
+                      ? "border-navy bg-navy text-white"
+                      : "border-saffron/60 bg-white text-navy hover:bg-orange-50"
+                  }`}
+                >
+                  🎛️ {t("whatif.toggle")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDocTracker((prev) => !prev)}
+                  className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                    showDocTracker
+                      ? "border-indgreen bg-indgreen text-white"
+                      : "border-indgreen/50 bg-white text-indgreen hover:bg-green-50"
+                  }`}
+                >
+                  📋 {t("docs.toggle")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleWhatsAppShare}
+                  className="rounded-xl border border-indgreen/50 bg-green-50 px-3.5 py-2 text-xs font-bold text-indgreen hover:bg-indgreen hover:text-white"
+                >
+                  💬 {t("share.whatsapp")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  {copied ? `✓ ${t("share.copied")}` : `📎 ${t("share.copy")}`}
+                </button>
+              </div>
+
+              {showWhatIf && (
+                <WhatIfSimulator
+                  key={JSON.stringify(lastProfile || {})}
+                  baseProfile={lastProfile}
+                  baseResults={results}
+                  onOpenScheme={openScheme}
+                />
+              )}
+
+              {showDocTracker && (
+                <DocumentTracker
+                  eligibleSchemes={eligibleResults}
+                  readyDocKeys={readyDocKeys}
+                  onToggleDoc={toggleDocReady}
+                  onClearDocs={() => setReadyDocKeys([])}
+                  onPrintMaster={handlePrintMaster}
+                />
+              )}
+
+              <div className="space-y-2.5 rounded-2xl bg-white p-3.5 shadow-sm print:hidden">
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t("search.placeholder")}
+                  className="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-xs text-gray-900 focus:border-navy focus:outline-none"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilter("all")}
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                      categoryFilter === "all"
+                        ? "bg-saffron text-white"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                    }`}
+                  >
+                    {t("search.allCategories")}
+                  </button>
+                  {resultCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategoryFilter(cat)}
+                      className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                        categoryFilter === cat
+                          ? "bg-saffron text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      }`}
+                    >
+                      {t(`categories.${cat}`) === `categories.${cat}` ? cat : t(`categories.${cat}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {compareIds.length > 0 && (
                 <div className="sticky top-3 z-30 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-saffron/50 bg-white px-4 py-3 shadow-md">
                   <div className="text-xs font-semibold text-navy">
@@ -320,7 +627,9 @@ export default function App() {
               )}
 
               {visible.length === 0 ? (
-                <p className="text-sm text-gray-500">{t("results.empty")}</p>
+                <p className="text-sm text-gray-500">
+                  {searchQuery || categoryFilter !== "all" ? t("search.noMatch") : t("results.empty")}
+                </p>
               ) : (
                 visible.map((scheme) => (
                   <SchemeCard
@@ -328,6 +637,11 @@ export default function App() {
                     scheme={scheme}
                     onOpen={openScheme}
                     onAskCoach={askAiCoach}
+                    docReadiness={
+                      readyDocKeys.length > 0 && scheme.status === "eligible"
+                        ? getSchemeDocReadiness(scheme, readyDocSet)
+                        : null
+                    }
                     isCompared={compareIds.includes(scheme.id)}
                     compareDisabled={compareIds.length >= 3}
                     onToggleCompare={toggleCompare}

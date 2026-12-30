@@ -29,6 +29,12 @@ SchemeSetu is a bilingual (Hindi + English) web application that helps Indian ci
   - Supports **Gemini**, **Groq**, or local **Ollama**, with automatic fallback to grounded `retrieval_only` responses.
   - **AI Coach** buttons on scheme cards and detail pages explain why a scheme matched/failed and surface verified eligible alternatives.
 - **Compare Mode & Printable PDF Checklist:** Compare up to 3 schemes side-by-side (`CompareModal.jsx`) and print/save a document checklist (`window.print()`).
+- **What-If Simulator & Near-Miss Advisor (`WhatIfSimulator.jsx`, `eligibility.py`):** Interactive Age / Income / Land sliders and condition toggles show newly unlocked/lost schemes in real time without overwriting your saved profile, plus **"1 condition away!"** badges on near-miss cards.
+- **Document Readiness Tracker & Master Checklist (`DocumentTracker.jsx`):** Privacy-safe `localStorage` tracker aggregates core documents across eligible schemes, marks each eligible card (`Docs Ready` / `X docs pending`), and prints a combined **Master Document Checklist**.
+- **Scam Link & Fake Message Checker (`backend/scam_checker.py`, `POST /check-scam`):** Deterministically inspects pasted URLs and Hindi/Hinglish/English WhatsApp/SMS messages against verified `data/schemes.json` domains and `.gov.in` / `.nic.in` portals, flagging lookalikes, shorteners, raw IPs, punycode, OTP/fee/APK scams, and viral forward pressure.
+- **Browse All Schemes, Search, Category Filters & WhatsApp Share (`BrowseSchemes.jsx`, `App.jsx`):** Explore all 30 Central & MP schemes without filling the form, filter results by search keyword or category, and share/copy a clean Hindi or English summary on WhatsApp (`wa.me`).
+- **PWA Installable Shell (`manifest.json`, `sw.js`):** Mobile installable web app shell with custom SchemeSetu SVG icon (skips `/api` caching).
+- **In-Memory API Rate Limiting (`backend/rate_limit.py`):** Zero-dependency per-IP sliding-window protection on `/login`, `/register`, `/chat`, `/profile/extract`, and `/check-scam`.
 - **Citizen Accounts, Chat History & Feedback:** SQLite + SQLAlchemy persistence with `bcrypt` password hashing, 7-day HS256 JWT authentication, saved citizen profiles, persistent chat logs, and 5-star scheme reviews.
 - **Role-Based Admin Dashboard (`/admin`):** Live statistics, category breakdown bar chart, user directory, recent feedback/chats, and validated scheme CRUD (`POST`/`PUT`/`DELETE /admin/schemes`).
 - **Privacy First:** Never asks for or stores Aadhaar numbers or bank account numbers.
@@ -75,10 +81,12 @@ schemesetu/
 │   ├── eligibility.py        # Deterministic rule evaluation engine
 │   ├── main.py               # FastAPI endpoints (auth, schemes, eligibility, extract, chat, admin)
 │   ├── rag.py                # Hybrid ChromaDB + lexical RRF retriever, LLM router & profile extractor
+│   ├── rate_limit.py         # Per-IP sliding-window rate limiter
+│   ├── scam_checker.py       # Deterministic URL & message phishing/scam detector
 │   ├── validate_schemes.py   # JSON schema & rule validator for data/schemes.json
 │   ├── requirements.txt      # Python dependencies
 │   ├── .env.example          # Environment variable template
-│   └── test_*.py             # Automated pytest suite (21 test cases)
+│   └── test_*.py             # Automated pytest suite (29 test cases)
 ├── data/
 │   └── schemes.json          # 30 verified Central + MP welfare schemes
 ├── frontend/
@@ -134,8 +142,9 @@ Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.
 ## Main API Endpoints
 
 - `GET /schemes` & `GET /schemes/{scheme_id}` — List all schemes or fetch full scheme details.
-- `POST /check-eligibility` — Evaluate a citizen profile deterministically across all 30 schemes.
+- `POST /check-eligibility` — Evaluate a citizen profile deterministically across all 30 schemes (includes `near_miss` flag).
 - `POST /profile/extract` — Extract structured profile fields from natural Hindi/Hinglish/English text.
+- `POST /check-scam` — Analyze URLs or Hindi/Hinglish/English messages for government-scheme phishing and scam risks.
 - `POST /chat`, `GET /chat/status`, `GET /chat/history` — Grounded RAG chatbot and saved user chat logs.
 - `POST /register`, `POST /login`, `GET /me`, `PUT /me/profile` — Authentication and saved profile management.
 - `POST /feedback`, `GET /feedback` — Scheme ratings and reviews.
@@ -152,7 +161,7 @@ Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.
 cd backend
 python validate_schemes.py
 
-# Run backend tests (21 test cases)
+# Run backend tests (29 test cases)
 python -m pytest -p no:cacheprovider -v
 
 # Run 50-profile eligibility + 50-query RAG benchmark

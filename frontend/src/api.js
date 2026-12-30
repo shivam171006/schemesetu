@@ -78,6 +78,15 @@ export async function extractProfileFromText(text) {
   return parseJsonOrThrow(response);
 }
 
+export async function checkScam(text) {
+  const response = await fetch(`${API_URL}/check-scam`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  return parseJsonOrThrow(response);
+}
+
 export async function getSchemes() {
   const response = await fetch(`${API_URL}/schemes`);
   return parseJsonOrThrow(response);

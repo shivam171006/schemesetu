@@ -25,6 +25,7 @@ export default function SchemeCard({
   scheme,
   onOpen,
   onAskCoach,
+  docReadiness = null,
   isCompared = false,
   compareDisabled = false,
   onToggleCompare,
@@ -48,9 +49,29 @@ export default function SchemeCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <span className="rounded-md bg-navy/10 px-2 py-0.5 text-xs font-medium text-navy">
-            {catText}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-md bg-navy/10 px-2 py-0.5 text-xs font-medium text-navy">
+              {catText}
+            </span>
+            {scheme.near_miss && (
+              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                ⚡ {t("nearMiss.badge")}
+              </span>
+            )}
+            {scheme.status === "eligible" && docReadiness && (
+              <span
+                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                  docReadiness.isReady
+                    ? "bg-green-100 text-indgreen"
+                    : "bg-orange-50 text-saffron-dark"
+                }`}
+              >
+                {docReadiness.isReady
+                  ? `✓ ${t("docs.cardReady")}`
+                  : `📄 ${docReadiness.missing} ${t("docs.cardMissing")}`}
+              </span>
+            )}
+          </div>
           <h3 className="mt-2 text-base font-bold text-navy">{scheme.name}</h3>
           <p className="mt-1 text-sm text-gray-600">{scheme.benefits}</p>
         </div>

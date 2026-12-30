@@ -1,0 +1,17 @@
+{
+  "name": "SchemeSetu — Government Scheme Eligibility",
+  "short_name": "SchemeSetu",
+  "description": "Hindi/English government scheme eligibility checker with deterministic rules and AI explanation.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff8ef",
+  "theme_color": "#0b2a5b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
