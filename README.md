@@ -86,7 +86,7 @@ schemesetu/
 │   ├── validate_schemes.py   # JSON schema & rule validator for data/schemes.json
 │   ├── requirements.txt      # Python dependencies
 │   ├── .env.example          # Environment variable template
-│   └── test_*.py             # Automated pytest suite (29 test cases)
+│   └── test_*.py             # Automated pytest suite (30 test cases)
 ├── data/
 │   └── schemes.json          # 30 verified Central + MP welfare schemes
 ├── frontend/
@@ -146,7 +146,7 @@ Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.
 - `POST /profile/extract` — Extract structured profile fields from natural Hindi/Hinglish/English text.
 - `POST /check-scam` — Analyze URLs or Hindi/Hinglish/English messages for government-scheme phishing and scam risks.
 - `POST /chat`, `GET /chat/status`, `GET /chat/history` — Grounded RAG chatbot and saved user chat logs.
-- `POST /register`, `POST /login`, `GET /me`, `PUT /me/profile` — Authentication and saved profile management.
+- `POST /register`, `POST /login`, `GET /me`, `PUT /me/profile`, `DELETE /me` — Authentication, saved profile management, and permanent account deletion.
 - `POST /feedback`, `GET /feedback` — Scheme ratings and reviews.
 - `GET /admin/stats`, `POST /admin/schemes`, `PUT /admin/schemes/{scheme_id}`, `DELETE /admin/schemes/{scheme_id}` — Admin analytics and validated scheme CRUD.
 
@@ -161,7 +161,7 @@ Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.
 cd backend
 python validate_schemes.py
 
-# Run backend tests (29 test cases)
+# Run backend tests (30 test cases)
 python -m pytest -p no:cacheprovider -v
 
 # Run 50-profile eligibility + 50-query RAG benchmark
@@ -194,3 +194,5 @@ python eval/run_eval.py
 - **Frontend (Vercel):**
   - Set **Root Directory** to `frontend` (uses [frontend/vercel.json](frontend/vercel.json)).
   - Set env var `VITE_API_URL` to your Render backend URL (e.g., `https://schemesetu-api.onrender.com`).
+- **Google Play Store (TWA via PWABuilder):**
+  - Ready-to-use icons (`frontend/public/icons/`), feature graphic, Privacy Policy & Account Deletion page (`/#/privacy`), non-government disclaimer, `assetlinks.json.example`, and complete Play Console answers are in [docs/playstore/PLAYSTORE_CHECKLIST.md](docs/playstore/PLAYSTORE_CHECKLIST.md).

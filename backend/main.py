@@ -187,6 +187,20 @@ def update_my_profile(
     return {"user": _serialize_user(current_user)}
 
 
+@app.delete("/me", dependencies=[Depends(rate_limit("delete_account", 5, 60))])
+def delete_my_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete the authenticated citizen's account and associated logs."""
+    user_id = current_user.id
+    db.query(ChatLog).filter(ChatLog.user_id == user_id).delete(synchronize_session=False)
+    db.query(Feedback).filter(Feedback.user_id == user_id).delete(synchronize_session=False)
+    db.delete(current_user)
+    db.commit()
+    return {"deleted": True, "user_id": user_id}
+
+
 @app.get("/schemes")
 def get_schemes():
     return load_schemes()

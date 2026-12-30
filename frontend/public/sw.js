@@ -1,5 +1,11 @@
-const CACHE_NAME = "schemesetu-shell-v1";
-const SHELL_ASSETS = ["/", "/manifest.json", "/favicon.svg"];
+const CACHE_NAME = "schemesetu-shell-v2";
+const SHELL_ASSETS = [
+  "/",
+  "/manifest.json",
+  "/favicon.svg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

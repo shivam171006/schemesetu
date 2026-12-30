@@ -3,7 +3,7 @@ export const translations = {
     appTitle: "SchemeSetu",
     tagline: "Find the right government scheme for you",
     footer:
-      "This is for information only. Final eligibility is confirmed only on the official portal.",
+      "Disclaimer: SchemeSetu is an independent informational platform and is NOT affiliated with, endorsed, or sponsored by any government entity. Final eligibility is confirmed only on official portals.",
     form: {
       title: "Fill in your details",
       hint: "Leave blank what you don't know. We'll show \"More info needed\".",
@@ -329,13 +329,50 @@ export const translations = {
       mp: "MP State",
       found: "schemes found",
     },
+    privacy: {
+      link: "Privacy Policy & Disclaimer",
+      title: "Privacy Policy & Disclaimer",
+      updated: "Last updated: December 30, 2026",
+      back: "← Back",
+      disclaimerTitle: "Non-Government Affiliation Disclaimer",
+      disclaimerBody:
+        "SchemeSetu is an independent educational and informational platform created by students of SISTec-E, Bhopal. It is NOT affiliated with, endorsed, authorized, or sponsored by the Government of India, the Government of Madhya Pradesh, or any government entity. All scheme details are compiled from publicly available official government portals linked below. Final eligibility and applications occur strictly on the official portals.",
+      dataTitle: "Information We Collect & Store",
+      dataPoint1:
+        "Eligibility inputs (age, state, occupation, income, category, and optional yes/no answers) are evaluated deterministically to compute scheme matches.",
+      dataPoint2:
+        "Optional account registration stores your name, email, and a salted bcrypt password hash (never plain text). Logged-in users' latest profile, chat logs, and feedback are saved to support saved history.",
+      dataPoint3:
+        "Browser localStorage keeps only your language choice, login session token, and Document Readiness Tracker checkmarks on your own device.",
+      dataPoint4:
+        "When you send a message to the AI chatbot or Auto-Fill extractor, that query is sent to our backend and, if configured, a third-party LLM provider (Google Gemini or Groq) solely to generate an explanation.",
+      notCollectedTitle: "Sensitive Data We Never Collect",
+      notCollectedBody:
+        "SchemeSetu never asks for, accepts, or stores Aadhaar numbers, PAN numbers, bank account numbers, OTPs, UPI PINs, or payment details.",
+      aiTitle: "How Decisions Are Made",
+      aiBody:
+        "Eligibility statuses and match percentages are computed strictly by deterministic rule checks against public criteria — AI never decides eligibility.",
+      deleteTitle: "Delete Your Account & Data",
+      deleteBody:
+        "You can permanently delete your SchemeSetu account, saved profile, chat logs, and feedback entries at any time.",
+      deleteBtn: "Delete My Account Permanently",
+      deleting: "Deleting...",
+      confirmDelete:
+        "Permanently delete your SchemeSetu account, saved profile, chat history, and feedback? This cannot be undone.",
+      deleteSuccess: "Your account and associated records have been permanently deleted.",
+      deleteError: "Could not delete account right now. Please try again.",
+      loginToDelete: "Log in to your account to delete it directly from this page.",
+      sourcesTitle: "Official Government Information Sources",
+      sourcesSubtitle:
+        "Direct links to the primary official portals referenced for the schemes in SchemeSetu:",
+    },
   },
 
   hi: {
     appTitle: "SchemeSetu",
     tagline: "आपके लिए सही सरकारी योजना खोजें",
     footer:
-      "यह केवल जानकारी के लिए है। अंतिम पात्रता सिर्फ़ आधिकारिक पोर्टल पर ही तय होती है।",
+      "अस्वीकरण: SchemeSetu एक स्वतंत्र सूचनात्मक प्लेटफ़ॉर्म है और यह किसी भी सरकारी संस्था से संबद्ध या समर्थित नहीं है। अंतिम पात्रता केवल आधिकारिक पोर्टल पर ही तय होती है।",
     form: {
       title: "अपनी जानकारी भरें",
       hint: "जो पता न हो उसे खाली छोड़ दें। हम \"और जानकारी चाहिए\" दिखा देंगे।",
@@ -660,6 +697,43 @@ export const translations = {
       central: "केंद्र",
       mp: "मध्य प्रदेश",
       found: "योजनाएँ मिलीं",
+    },
+    privacy: {
+      link: "गोपनीयता नीति और अस्वीकरण",
+      title: "गोपनीयता नीति और अस्वीकरण",
+      updated: "अंतिम अपडेट: 30 दिसंबर 2026",
+      back: "← वापस",
+      disclaimerTitle: "गैर-सरकारी प्लेटफ़ॉर्म अस्वीकरण",
+      disclaimerBody:
+        "SchemeSetu एक स्वतंत्र शैक्षणिक और सूचनात्मक प्लेटफ़ॉर्म है, जिसे SISTec-E, भोपाल के छात्रों ने बनाया है। यह भारत सरकार, मध्य प्रदेश सरकार या किसी भी सरकारी संस्था से संबद्ध, अधिकृत या समर्थित नहीं है। सभी योजना जानकारी नीचे दिए गए सार्वजनिक आधिकारिक सरकारी पोर्टलों से ली गई है। अंतिम पात्रता और आवेदन केवल आधिकारिक पोर्टल पर ही होते हैं।",
+      dataTitle: "हम कौन सी जानकारी लेते और सेव करते हैं",
+      dataPoint1:
+        "पात्रता जाँच की जानकारी (उम्र, राज्य, पेशा, आय, वर्ग और वैकल्पिक हाँ/नहीं सवाल) का उपयोग केवल नियम-आधारित मिलान दिखाने के लिए होता है।",
+      dataPoint2:
+        "वैकल्पिक अकाउंट रजिस्ट्रेशन में आपका नाम, ईमेल और bcrypt से एन्क्रिप्टेड पासवर्ड हैश सेव होता है। लॉग-इन यूज़र्स की लेटेस्ट प्रोफ़ाइल, चैट लॉग और फ़ीडबैक हिस्ट्री के लिए सेव होते हैं।",
+      dataPoint3:
+        "ब्राउज़र localStorage में केवल आपकी भाषा की पसंद, लॉग-इन टोकन और दस्तावेज़ तैयारी ट्रैकर के टिक आपके ही फ़ोन/कंप्यूटर पर सेव रहते हैं।",
+      dataPoint4:
+        "AI चैटबॉट या ऑटो-फ़िल में लिखा गया सवाल केवल जवाब बनाने के लिए हमारे बैकएंड और (कॉन्फ़िगर होने पर) Google Gemini या Groq API को भेजा जाता है।",
+      notCollectedTitle: "संवेदनशील जानकारी जो हम कभी नहीं लेते",
+      notCollectedBody:
+        "SchemeSetu कभी भी आधार नंबर, पैन नंबर, बैंक खाता नंबर, OTP, UPI PIN या भुगतान विवरण नहीं माँगता और न ही स्टोर करता है।",
+      aiTitle: "पात्रता का फ़ैसला कैसे होता है",
+      aiBody:
+        "पात्रता स्थिति और मैच प्रतिशत पूरी तरह नियम-आधारित (deterministic rules) जाँच से निकलते हैं — AI कभी पात्रता का अंदाज़ा नहीं लगाता।",
+      deleteTitle: "अपना अकाउंट और डेटा हमेशा के लिए हटाएँ",
+      deleteBody:
+        "आप कभी भी अपना SchemeSetu अकाउंट, सेव प्रोफ़ाइल, चैट हिस्ट्री और फ़ीडबैक स्थायी रूप से हटा सकते हैं।",
+      deleteBtn: "मेरा अकाउंट स्थायी रूप से हटाएँ",
+      deleting: "हटाया जा रहा है...",
+      confirmDelete:
+        "क्या आप अपना SchemeSetu अकाउंट, सेव प्रोफ़ाइल, चैट हिस्ट्री और फ़ीडबैक स्थायी रूप से हटाना चाहते हैं? इसे वापस नहीं लाया जा सकेगा।",
+      deleteSuccess: "आपका अकाउंट और उससे जुड़ा डेटा स्थायी रूप से हटा दिया गया है।",
+      deleteError: "अभी अकाउंट नहीं हट सका। कृपया दोबारा कोशिश करें।",
+      loginToDelete: "अकाउंट सीधे यहीं से हटाने के लिए पहले लॉग इन करें।",
+      sourcesTitle: "आधिकारिक सरकारी जानकारी के स्रोत",
+      sourcesSubtitle:
+        "SchemeSetu में शामिल योजनाओं के आधिकारिक प्राथमिक पोर्टल लिंक:",
     },
   },
 };

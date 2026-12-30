@@ -60,6 +60,14 @@ export async function saveMyProfile(profile) {
   return parseJsonOrThrow(response);
 }
 
+export async function deleteMyAccount() {
+  const response = await fetch(`${API_URL}/me`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  return parseJsonOrThrow(response);
+}
+
 export async function checkEligibility(profile) {
   const response = await fetch(`${API_URL}/check-eligibility`, {
     method: "POST",

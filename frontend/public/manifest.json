@@ -1,17 +1,40 @@
 {
-  "name": "SchemeSetu — Government Scheme Eligibility",
+  "name": "SchemeSetu — Govt Scheme Eligibility",
   "short_name": "SchemeSetu",
-  "description": "Hindi/English government scheme eligibility checker with deterministic rules and AI explanation.",
+  "description": "Independent Hindi/English app to check eligibility for Indian government schemes using deterministic rules, official portal links, and AI explanations.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#fff8ef",
   "theme_color": "#0b2a5b",
+  "lang": "en-IN",
+  "categories": ["utilities", "education", "reference"],
   "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

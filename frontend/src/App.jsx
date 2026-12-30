@@ -6,6 +6,7 @@ import AuthModal from "./components/AuthModal";
 import BrowseSchemes from "./components/BrowseSchemes";
 import CompareModal from "./components/CompareModal";
 import DocumentTracker from "./components/DocumentTracker";
+import PrivacyPolicy from "./components/PrivacyPolicy";
 import ProfileForm from "./components/ProfileForm";
 import ScamChecker from "./components/ScamChecker";
 import SchemeCard from "./components/SchemeCard";
@@ -82,7 +83,8 @@ export default function App() {
   const isAdminView = hash === "#/admin" && user?.role === "admin";
   const isBrowseView = hash === "#/browse";
   const isScamView = hash === "#/scam-check";
-  const isHomeView = !isAdminView && !isBrowseView && !isScamView && !selectedId;
+  const isPrivacyView = hash === "#/privacy";
+  const isHomeView = !isAdminView && !isBrowseView && !isScamView && !isPrivacyView && !selectedId;
 
   useEffect(() => {
     try {
@@ -436,6 +438,17 @@ export default function App() {
           </div>
         ) : isScamView ? (
           <ScamChecker onBack={closeScheme} onOpenScheme={openScheme} />
+        ) : isPrivacyView ? (
+          <PrivacyPolicy
+            user={user}
+            onBack={closeScheme}
+            onAccountDeleted={() => {
+              setAuthToken("");
+              setUser(null);
+              setLastProfile(null);
+              setResults(null);
+            }}
+          />
         ) : (
           <>
             {selectedId && (
@@ -655,8 +668,17 @@ export default function App() {
         )}
       </main>
 
-      <footer className="mx-auto max-w-3xl px-4 pb-10 text-center text-xs text-gray-500 print:hidden">
-        {t("footer")}
+      <footer className="mx-auto max-w-3xl space-y-2 px-4 pb-10 text-center text-xs text-gray-500 print:hidden">
+        <p>{t("footer")}</p>
+        <p>
+          <button
+            type="button"
+            onClick={() => navigate("/privacy")}
+            className="font-semibold text-navy hover:underline"
+          >
+            {t("privacy.link")}
+          </button>
+        </p>
       </footer>
 
       <ChatWidget

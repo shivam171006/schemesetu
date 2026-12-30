@@ -134,3 +134,23 @@ def test_feedback_submission_and_filtering(isolated_client):
     assert filtered.status_code == 200
     assert filtered.json()["count"] == 1
     assert filtered.json()["average_rating"] == 5.0
+
+
+def test_delete_my_account_removes_user_chats_and_feedback(isolated_client):
+    client, _ = isolated_client
+    reg = client.post(
+        "/register",
+        json={"name": "Delete Me", "email": "deleteme@example.com", "password": "password1"},
+    )
+    assert reg.status_code == 201
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    client.post("/chat", headers=headers, json={"message": "PM-KISAN?", "lang": "en"})
+    client.post("/feedback", headers=headers, json={"scheme_id": "pm-kisan", "rating": 4, "comment": "Good"})
+
+    deleted = client.delete("/me", headers=headers)
+    assert deleted.status_code == 200
+    assert deleted.json()["deleted"] is True
+
+    assert client.get("/me", headers=headers).status_code == 401
+    assert client.get("/feedback?scheme_id=pm-kisan").json()["count"] == 0
